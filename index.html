@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revolut × Meltwater — Enrichment as a Service: Proposed Solution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --teal:#00B0B9; --teal-dark:#008C94; --teal-deep:#005F66;
+  --teal-light:#E6F8F9; --teal-mid:#B3E8EB;
+  --purple:#A100C2; --purple-light:#F5E6FA;
+  --orange:#E8490F; --orange-light:#FDF0EB;
+  --red:#D93025; --red-light:#FDECEA;
+  --green:#1E8C45; --green-light:#E8F5EC;
+  --indigo:#4338CA; --indigo-light:#EEF2FF;
+  --black:#111111; --grey-900:#1E1E1E; --grey-700:#444444;
+  --grey-500:#767676; --grey-300:#CCCCCC; --grey-100:#F4F4F4;
+  --white:#FFFFFF;
+  --font-main:'DM Sans',sans-serif; --font-mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-main);background:#F7FAFA;color:var(--black);-webkit-font-smoothing:antialiased}
+
+/* HEADER */
+header{background:var(--white);border-bottom:1px solid var(--grey-100);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;box-shadow:0 1px 12px rgba(0,176,185,.08)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:34px;height:34px;background:var(--teal-deep);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-text{font-size:16px;font-weight:700;color:var(--black);letter-spacing:-.3px}
+.logo-text span{color:var(--teal-dark)}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-client{font-size:12px;font-weight:600;color:var(--grey-500)}
+.header-badge{background:var(--teal-light);color:var(--teal-dark);font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;padding:4px 12px;border-radius:20px;border:1px solid var(--teal-mid)}
+
+/* NAV STRIP */
+.nav-strip{background:var(--teal-deep);padding:6px 40px;position:sticky;top:64px;z-index:99;box-shadow:0 2px 8px rgba(0,95,102,.18)}
+.nav-inner{display:flex;flex-wrap:wrap;align-items:stretch}
+.nav-item{display:flex;align-items:center;gap:6px;padding:8px 14px;color:rgba(255,255,255,.65);font-size:11.5px;font-weight:600;white-space:nowrap;text-decoration:none;border-right:1px solid rgba(255,255,255,.1);transition:background .2s,color .2s}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-num{font-family:var(--font-mono);font-size:10px;opacity:.45}
+
+/* HERO */
+.hero{background:var(--white);border-bottom:1px solid var(--grey-100);padding:64px 40px 52px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-80px;right:-80px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(0,176,185,.07) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-60px;left:25%;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(0,176,185,.04) 0%,transparent 70%);pointer-events:none}
+.hero-inner{max-width:920px;position:relative;z-index:1;margin:0 auto;text-align:center}
+.hero-eyebrow{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+.hero-eyebrow::before{content:'';width:28px;height:2px;background:var(--teal);border-radius:1px}
+.hero h1{font-size:40px;font-weight:700;color:var(--black);letter-spacing:-1px;line-height:1.15;margin-bottom:18px}
+.hero h1 em{font-style:normal;color:var(--teal-dark)}
+.hero-sub{font-size:16px;color:var(--grey-700);line-height:1.75;max-width:820px;margin:0 auto 30px}
+.phase-badges{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:36px}
+.phase-badge{display:flex;align-items:center;gap:8px;padding:7px 15px;border-radius:24px;font-size:13px;font-weight:600;border:1.5px solid}
+.phase-badge.p1{background:var(--teal-light);color:var(--teal-deep);border-color:var(--teal-mid)}
+.phase-badge.p2{background:var(--purple-light);color:var(--purple);border-color:#D9A3E8}
+.phase-dot{width:7px;height:7px;border-radius:50%}
+.p1 .phase-dot{background:var(--teal)} .p2 .phase-dot{background:var(--purple)}
+.hero-stats{display:flex;background:var(--grey-100);border-radius:12px;overflow:hidden;width:fit-content}
+.h-stat{padding:14px 26px;border-right:1px solid var(--grey-300);display:flex;flex-direction:column;gap:3px}
+.h-stat:last-child{border-right:none}
+.h-stat-val{font-size:22px;font-weight:700;color:var(--teal-deep);font-variant-numeric:tabular-nums}
+.h-stat-lbl{font-size:10px;font-weight:600;color:var(--grey-500);text-transform:uppercase;letter-spacing:.5px}
+
+/* MAIN CONTENT */
+.main{max-width:1100px;margin:0 auto;padding:56px 40px 100px}
+.section{margin-bottom:76px;scroll-margin-top:80px}
+.section-label{font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+.section-title{font-size:28px;font-weight:700;color:var(--black);letter-spacing:-.5px;line-height:1.2;margin-bottom:14px}
+.section-desc{font-size:15px;color:var(--grey-700);line-height:1.75;max-width:740px;margin-bottom:28px}
+.section-rule{height:1px;background:linear-gradient(to right,var(--teal-mid),transparent);margin-bottom:40px}
+
+/* PROBLEM */
+.prob-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+.prob-card{background:var(--white);border:1px solid var(--grey-100);border-radius:12px;padding:24px 24px 22px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:0}
+.prob-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.prob-num{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--grey-300);flex-shrink:0;margin-top:2px}
+.prob-title{font-size:14px;font-weight:700;color:var(--black);line-height:1.35;flex:1}
+.prob-desc{font-size:13px;color:var(--grey-700);line-height:1.65;margin-top:8px}
+.ph-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;flex-shrink:0;margin-top:2px}
+.ph-pill.p1{background:var(--teal-light);color:var(--teal-dark)}
+.ph-pill.p2{background:var(--purple-light);color:var(--purple)}
+.ph-pill.p12{background:var(--grey-100);color:var(--grey-500)}
+.cost-banner{background:linear-gradient(135deg,var(--teal-deep) 0%,#003B42 100%);border-radius:14px;padding:28px 32px;display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.cost-main{flex:1;min-width:180px}
+.cost-eyebrow{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--teal-mid);margin-bottom:7px}
+.cost-value{font-size:24px;font-weight:700;color:#fff;letter-spacing:-.5px;line-height:1}
+.cost-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:5px}
+.cost-items{display:flex;gap:24px;flex-wrap:wrap}
+.ci{display:flex;flex-direction:column;gap:2px}
+.ci-val{font-size:15px;font-weight:700;color:#fff}
+.ci-lbl{font-size:10px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.4px}
+
+/* WORKFLOW */
+.workflow-wrap{background:var(--white);border-radius:16px;border:1px solid var(--grey-100);padding:28px 24px 24px;box-shadow:0 2px 16px rgba(0,0,0,.05);overflow-x:auto}
+.workflow-wrap svg{min-width:860px;width:100%;display:block}
+
+/* METHODOLOGY */
+.method-phase{margin-bottom:28px}
+.method-phase:last-child{margin-bottom:0}
+.method-phase-hd{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--grey-500);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.method-phase-hd::after{content:'';flex:1;height:1px;background:var(--grey-100)}
+.method-row-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.method-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.method-card{background:var(--white);border-radius:12px;border:1px solid var(--grey-100);padding:24px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-direction:column}
+.method-card.pre{border-top:3px solid var(--teal-mid)}
+.method-card.prod{border-top:3px solid var(--teal)}
+.method-card.post{border-top:3px solid var(--purple)}
+.method-num{font-family:var(--font-mono);font-size:10.5px;font-weight:600;color:var(--teal);margin-bottom:9px}
+.method-title{font-size:14.5px;font-weight:700;color:var(--black);margin-bottom:9px;line-height:1.35}
+.method-desc{font-size:13px;color:var(--grey-700);line-height:1.65;flex:1}
+.method-tag{display:inline-flex;align-items:center;background:var(--teal-light);color:var(--teal-dark);font-size:11px;font-weight:600;padding:3px 9px;border-radius:4px;margin-top:12px;width:fit-content}
+
+/* ARCHITECTURE */
+.arch-tabs{display:flex;gap:0;background:var(--grey-100);border-radius:8px;padding:3px;width:fit-content;margin-bottom:22px}
+.arch-tab{padding:8px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;color:var(--grey-500);transition:all .2s;border:none;background:none;font-family:var(--font-main)}
+.arch-tab.active{background:var(--white);color:var(--black);box-shadow:0 1px 6px rgba(0,0,0,.1)}
+.arch-panel{display:none}
+.arch-panel.active{display:block}
+
+/* ARTICLE CARDS */
+.article-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.a-card{background:var(--white);border-radius:12px;border:1px solid var(--grey-100);box-shadow:0 2px 10px rgba(0,0,0,.04);overflow:hidden;transition:box-shadow .2s,transform .2s}
+.a-card:hover{box-shadow:0 6px 24px rgba(0,176,185,.12);transform:translateY(-1px)}
+.a-card-top{padding:16px 20px 14px;border-bottom:1px solid var(--grey-100)}
+.a-meta{display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.lang-tag{font-family:var(--font-mono);font-size:10px;font-weight:700;background:var(--grey-100);color:var(--grey-700);padding:2px 7px;border-radius:4px;text-transform:uppercase}
+.src-txt{font-size:11px;color:var(--grey-500)}
+.tier-tag{margin-left:auto;font-size:10px;font-weight:600;background:var(--teal-light);color:var(--teal-dark);padding:2px 9px;border-radius:10px}
+.a-title{font-size:14px;font-weight:600;color:var(--black);line-height:1.45;margin-bottom:4px}
+.a-title-en{font-size:11.5px;color:var(--grey-500);font-style:italic;line-height:1.4}
+.a-enrichments{padding:14px 20px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--grey-100)}
+.e-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.e-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600}
+.e-badge.POSITIVE{background:var(--green-light);color:var(--green)}
+.e-badge.NEGATIVE{background:var(--red-light);color:var(--red)}
+.e-badge.NEUTRAL{background:var(--grey-100);color:var(--grey-700)}
+.e-badge.MAJOR{background:var(--teal-light);color:var(--teal-dark)}
+.e-badge.MINOR{background:var(--indigo-light);color:var(--indigo)}
+.e-badge.PASSING{background:var(--grey-100);color:var(--grey-500)}
+.e-badge.cat{background:var(--purple-light);color:var(--purple)}
+.conf-row{display:flex;align-items:center;gap:9px}
+.conf-lbl{font-size:11px;color:var(--grey-500);font-weight:500;white-space:nowrap}
+.conf-track{flex:1;height:5px;background:var(--grey-100);border-radius:3px}
+.conf-fill{height:100%;border-radius:3px;background:linear-gradient(to right,var(--teal),var(--teal-dark))}
+.conf-pct{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--teal-dark);min-width:36px;text-align:right}
+.a-summary{padding:12px 20px 14px;border-bottom:1px solid var(--grey-100)}
+.summary-label{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--grey-500);margin-bottom:5px}
+.summary-text{font-size:12.5px;color:var(--grey-700);line-height:1.6}
+.output-toggle-bar{display:flex;padding:10px 20px;gap:8px;align-items:center;background:var(--grey-100)}
+.toggle-lbl{font-size:10px;color:var(--grey-500);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.t-btn{padding:4px 11px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid var(--grey-300);background:var(--white);color:var(--grey-500);font-family:var(--font-mono);transition:all .15s}
+.t-btn.active{background:var(--teal-deep);color:#fff;border-color:var(--teal-deep)}
+.o-panel{display:none;padding:14px 20px 18px}
+.o-panel.active{display:block}
+.o-pre{background:var(--grey-900);color:#E2E8F0;font-family:var(--font-mono);font-size:11px;line-height:1.65;padding:16px;border-radius:8px;overflow-x:auto;white-space:pre;max-height:260px;overflow-y:auto}
+.jk{color:#7DD3FC} .js{color:#86EFAC} .jn{color:#FCA5A5} .jb{color:#FCD34D} .jp{color:#C084FC}
+
+/* ACCURACY */
+.acc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.acc-card{background:var(--white);border-radius:16px;border:1px solid var(--grey-100);padding:32px 20px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.ring-wrap{position:relative;width:140px;height:140px;margin:0 auto 18px}
+.ring-svg{width:140px;height:140px;transform:rotate(-90deg)}
+.ring-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.ring-pct{font-size:27px;font-weight:700;color:var(--teal-deep);font-variant-numeric:tabular-nums;line-height:1}
+.ring-frac{font-family:var(--font-mono);font-size:10.5px;color:var(--grey-500);margin-top:4px}
+.acc-label{font-size:15px;font-weight:700;color:var(--black);margin-bottom:5px}
+.acc-sub{font-size:12px;color:var(--grey-500);line-height:1.5}
+.acc-footnote{background:var(--teal-light);border-radius:10px;padding:14px 20px;margin-top:20px;font-size:13px;color:var(--teal-dark);line-height:1.6;text-align:center;border:1px solid var(--teal-mid)}
+
+/* TABLE */
+.table-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.f-select{padding:8px 12px;border:1.5px solid var(--grey-300);border-radius:8px;font-family:var(--font-main);font-size:13px;color:var(--black);background:var(--white);cursor:pointer;outline:none;transition:border-color .2s}
+.f-select:focus{border-color:var(--teal)}
+.f-search{flex:1;min-width:180px;padding:8px 14px;border:1.5px solid var(--grey-300);border-radius:8px;font-family:var(--font-main);font-size:13px;outline:none;transition:border-color .2s}
+.f-search:focus{border-color:var(--teal)}
+.gs-link{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--teal-deep);color:#fff;font-size:12px;font-weight:600;border-radius:8px;text-decoration:none;white-space:nowrap;transition:background .2s}
+.gs-link:hover{background:var(--teal-dark)}
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--grey-100)}
+.dtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.dtable th{background:var(--grey-100);padding:10px 14px;text-align:left;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--grey-500);border-bottom:1px solid var(--grey-300)}
+.dtable td{padding:9px 14px;border-bottom:1px solid var(--grey-100);color:var(--grey-700);vertical-align:middle}
+.dtable tr:last-child td{border-bottom:none}
+.dtable tr:hover td{background:var(--teal-light)}
+.dtable .tc{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--black);font-weight:500}
+.sb{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.sb.POSITIVE{background:var(--green-light);color:var(--green)}
+.sb.NEGATIVE{background:var(--red-light);color:var(--red)}
+.sb.NEUTRAL{background:var(--grey-100);color:var(--grey-700)}
+.sb.MAJOR{background:var(--teal-light);color:var(--teal-dark)}
+.sb.MINOR{background:var(--indigo-light);color:var(--indigo)}
+.sb.PASSING{background:var(--grey-100);color:var(--grey-500)}
+.conf-mini{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--teal-dark)}
+.table-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:12.5px;color:var(--grey-500)}
+.pg-btns{display:flex;gap:4px}
+.pg-btn{padding:5px 11px;border-radius:6px;border:1.5px solid var(--grey-300);background:var(--white);color:var(--grey-700);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font-main)}
+.pg-btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+.pg-btn.active{background:var(--teal-deep);color:#fff;border-color:var(--teal-deep)}
+.pg-btn:disabled{opacity:.4;cursor:not-allowed}
+.no-results{padding:32px;text-align:center;color:var(--grey-500);font-size:14px}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:20px}
+.chart-card{background:var(--white);border-radius:12px;border:1px solid var(--grey-100);padding:22px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.chart-card.wide{grid-column:1/-1}
+.chart-title{font-size:12px;font-weight:700;color:var(--black);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.chart-sub{font-size:11px;color:var(--grey-500);margin-bottom:14px}
+.chart-wrap{position:relative;height:190px}
+.chart-wrap.tall{height:260px}
+
+/* IMPACT */
+.impact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.imp-card{background:var(--white);border-radius:12px;border:1px solid var(--grey-100);padding:22px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.imp-value{font-size:30px;font-weight:700;color:var(--teal-deep);letter-spacing:-1px;margin-bottom:4px;line-height:1.1}
+.imp-label{font-size:13px;font-weight:700;color:var(--black);margin-bottom:5px}
+.imp-desc{font-size:12px;color:var(--grey-500);line-height:1.55}
+.phase-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.phase-card{border-radius:12px;padding:24px;border:2px solid}
+.phase-card.ph1{background:var(--teal-light);border-color:var(--teal-mid)}
+.phase-card.ph2{background:var(--purple-light);border-color:#D9A3E8}
+.ph-badge{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.ph1 .ph-badge{background:var(--teal);color:#fff}
+.ph2 .ph-badge{background:var(--purple);color:#fff}
+.ph-title{font-size:15px;font-weight:700;color:var(--black);margin-bottom:8px}
+.ph-items{display:flex;flex-direction:column;gap:5px}
+.ph-item{font-size:13px;color:var(--grey-700);display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.ph-item::before{content:'→';color:var(--teal-dark);font-weight:700;flex-shrink:0;margin-top:1px}
+.ph2 .ph-item::before{color:var(--purple)}
+
+/* FOOTER */
+footer{background:var(--teal-deep);padding:28px 40px;text-align:center;color:rgba(255,255,255,.55);font-size:12px}
+footer strong{color:#fff}
+
+/* DEAL TAGS */
+.deal-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:36px;justify-content:center}
+.deal-tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:4px 11px;border-radius:14px;letter-spacing:.1px;white-space:nowrap}
+.deal-tag.green{background:#E8F5EC;color:#1E8C45;border:1px solid #B6DEC4}
+.deal-tag.teal{background:var(--teal-light);color:var(--teal-deep);border:1px solid var(--teal-mid)}
+.deal-tag.grey{background:var(--grey-100);color:var(--grey-700);border:1px solid var(--grey-300)}
+.deal-tag.orange{background:var(--orange-light);color:var(--orange);border:1px solid #F5C4B2}
+
+/* EXEC SUMMARY */
+.exec-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:28px}
+.exec-stat{background:var(--white);border:1px solid var(--grey-100);border-radius:10px;padding:18px 16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.exec-val{font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.5px;line-height:1}
+.exec-lbl{font-size:10px;font-weight:600;color:var(--grey-500);text-transform:uppercase;letter-spacing:.4px;margin-top:5px}
+.exec-body{font-size:15px;color:var(--grey-700);line-height:1.75;max-width:820px}
+
+/* CONTACTS */
+.contacts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.contact-card{background:var(--white);border:1px solid var(--grey-100);border-radius:12px;padding:22px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:6px}
+.contact-card.primary{border-top:3px solid var(--teal)}
+.contact-card.tbc{border-top:3px solid var(--grey-300);opacity:.85}
+.contact-role-badge{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--teal-dark);background:var(--teal-light);border:1px solid var(--teal-mid);padding:2px 8px;border-radius:8px;width:fit-content;margin-bottom:4px}
+.contact-name{font-size:15px;font-weight:700;color:var(--black)}
+.contact-role{font-size:12px;font-weight:600;color:var(--grey-700)}
+.contact-dept{font-size:11px;color:var(--grey-500);font-weight:500}
+.contact-bio{font-size:12px;color:var(--grey-700);line-height:1.6;margin-top:4px}
+.contact-why{font-size:11.5px;color:var(--teal-deep);background:var(--teal-light);border-radius:6px;padding:8px 10px;margin-top:4px;line-height:1.55}
+.contact-email{color:var(--teal-dark);text-decoration:none;font-size:12px}.contact-email:hover{text-decoration:underline}
+
+/* OFFERINGS */
+.offerings-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.offering-card{background:var(--white);border:1px solid var(--grey-100);border-radius:12px;padding:24px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:8px}
+.offering-num{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--grey-300)}
+.offering-title{font-size:16px;font-weight:700;color:var(--black);letter-spacing:-.2px}
+.offering-sub{font-size:11px;font-weight:600;color:var(--grey-500);text-transform:uppercase;letter-spacing:.5px}
+.offering-desc{font-size:13px;color:var(--grey-700);line-height:1.65;flex:1}
+.offering-tag{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;width:fit-content;letter-spacing:.3px}
+.offering-tag.active{background:var(--green-light);color:var(--green);border:1px solid #B6DEC4}
+.offering-tag.phase1{background:var(--teal-light);color:var(--teal-deep);border:1px solid var(--teal-mid)}
+.offering-tag.proposed{background:var(--orange-light);color:var(--orange);border:1px solid #F5C4B2}
+.offering-tag.mixed{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}
+.mono-tag{font-family:var(--font-mono);font-size:10.5px;background:var(--grey-100);padding:1px 4px;border-radius:3px}
+
+/* QUICK LINKS */
+.quick-links{display:flex;gap:16px;flex-wrap:wrap}
+.ql-card{display:flex;align-items:center;gap:14px;background:var(--white);border:1px solid var(--grey-100);border-radius:12px;padding:18px 22px;text-decoration:none;box-shadow:0 1px 6px rgba(0,0,0,.04);transition:box-shadow .2s,border-color .2s;flex:1;min-width:260px}
+.ql-card:hover{box-shadow:0 4px 16px rgba(0,176,185,.12);border-color:var(--teal-mid)}
+.ql-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ql-icon.doc{background:var(--teal-light)}
+.ql-icon.sheet{background:#E8F4FD}
+.ql-text{display:flex;flex-direction:column;gap:2px}
+.ql-title{font-size:14px;font-weight:700;color:var(--black)}
+.ql-sub{font-size:11px;color:var(--grey-500)}
+.ql-arrow{margin-left:auto;font-size:16px;color:var(--grey-300);flex-shrink:0}
+.ql-card:hover .ql-arrow{color:var(--teal)}
+
+/* ENRICHMENT TABLE */
+.enrich-section{margin-top:40px;padding-top:32px;border-top:1px solid var(--grey-100)}
+.enrich-section-hd{font-size:13px;font-weight:700;color:var(--black);margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.enrich-section-hd::after{content:'';flex:1;height:1px;background:var(--grey-100)}
+.enrich-table{width:100%;border-collapse:collapse}
+.enrich-table th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--grey-500);padding:8px 14px;text-align:left;border-bottom:2px solid var(--grey-100);white-space:nowrap}
+.enrich-table td{font-size:13px;padding:10px 14px;border-bottom:1px solid var(--grey-100);vertical-align:top;line-height:1.5}
+.enrich-table tr:last-child td{border-bottom:none}
+.enrich-table tr:hover td{background:var(--grey-100)}
+.enrich-name{font-weight:600;color:var(--black)}
+.enrich-desc{color:var(--grey-700);font-size:12.5px}
+.e-type{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap;letter-spacing:.3px}
+.e-type.llm{background:var(--purple-light);color:var(--purple);border:1px solid #D9A3E8}
+.e-type.auto{background:var(--grey-100);color:var(--grey-500);border:1px solid var(--grey-300)}
+.e-phase{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+.e-phase.ph1{background:var(--teal-light);color:var(--teal-deep)}
+.e-phase.ph2{background:var(--purple-light);color:var(--purple)}
+
+/* PRICING */
+.pricing-scope{display:flex;gap:0;background:var(--grey-100);border-radius:10px;overflow:hidden;margin-bottom:32px;width:fit-content}
+.ps-item{padding:14px 24px;border-right:1px solid var(--grey-300);display:flex;flex-direction:column;gap:3px}
+.ps-item:last-child{border-right:none}
+.ps-val{font-size:15px;font-weight:700;color:var(--teal-deep);letter-spacing:-.3px}
+.ps-lbl{font-size:10px;font-weight:600;color:var(--grey-500);text-transform:uppercase;letter-spacing:.5px}
+
+.pricing-components{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:28px}
+.pc-card{background:var(--white);border:1px solid var(--grey-100);border-radius:12px;padding:24px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+.pc-num{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--grey-300);margin-bottom:8px}
+.pc-title{font-size:15px;font-weight:700;color:var(--black);margin-bottom:4px}
+.pc-sub{font-size:11px;font-weight:600;color:var(--grey-500);text-transform:uppercase;letter-spacing:.4px;margin-bottom:14px}
+.pc-items{display:flex;flex-direction:column;gap:7px}
+.pc-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--grey-700);line-height:1.5}
+.pc-item::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--teal-mid);flex-shrink:0;margin-top:6px}
+
+.pricing-total{background:linear-gradient(135deg,var(--teal-deep) 0%,#003B42 100%);border-radius:14px;padding:28px 36px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.pt-left{display:flex;flex-direction:column;gap:4px}
+.pt-eyebrow{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--teal-mid)}
+.pt-label{font-size:15px;font-weight:600;color:rgba(255,255,255,.85)}
+.pt-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.pt-value{font-size:28px;font-weight:700;color:#fff;letter-spacing:-.5px;line-height:1}
+.pt-period{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.3px;margin-top:3px}
+.pt-note{font-size:11px;color:rgba(255,255,255,.45);margin-top:12px;max-width:560px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <img src="data:image/png;base64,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" alt="Meltwater" style="height:28px;width:auto;display:block;">
+    </div>
+  <div class="header-right">
+    <span class="header-client">Proposed for Revolut</span>
+    <span class="header-badge">EaaS · Enrichment as a Service</span>
+  </div>
+</header>
+
+<!-- NAV STRIP -->
+<nav class="nav-strip" id="main-nav">
+  <div class="nav-inner">
+    <a href="#exec-summary" class="nav-item"><span class="nav-num">01</span> Executive Summary</a>
+    <a href="#contacts"     class="nav-item"><span class="nav-num">02</span> Contacts</a>
+    <a href="#problem"      class="nav-item"><span class="nav-num">03</span> The Problem</a>
+    <a href="#offerings"    class="nav-item"><span class="nav-num">04</span> MW Offerings</a>
+    <a href="#methodology"  class="nav-item"><span class="nav-num">05</span> Methodology</a>
+    <a href="#current"      class="nav-item"><span class="nav-num">06</span> Current State</a>
+    <a href="#future"       class="nav-item"><span class="nav-num">07</span> Future State</a>
+    <a href="#enrichment"   class="nav-item"><span class="nav-num">08</span> Enrichment in Action</a>
+    <a href="#browse"       class="nav-item"><span class="nav-num">09</span> POC Dataset</a>
+    <a href="#accuracy"     class="nav-item"><span class="nav-num">10</span> POC Accuracy</a>
+    <a href="#insights"     class="nav-item"><span class="nav-num">11</span> What the POC Tells Us</a>
+    <a href="#impact"       class="nav-item"><span class="nav-num">12</span> Impact</a>
+    <a href="#phases"       class="nav-item"><span class="nav-num">13</span> Phases</a>
+    <a href="#architecture" class="nav-item"><span class="nav-num">14</span> Architecture</a>
+    <a href="#pricing"      class="nav-item"><span class="nav-num">15</span> Pricing</a>
+    <a href="#links"        class="nav-item"><span class="nav-num">↗</span> Quick Links</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Meltwater Enterprise Solutions</div>
+    <h1>Enrichment as a Service<br>for <em>Revolut</em></h1>
+    <p class="hero-sub">A custom LLM-powered pipeline that automatically enriches articles across 9 dimensions — sentiment, relevance, category classification, quote detection, product identification, and more — eliminating manual tagging and delivering structured enrichments via a daily API export.</p>
+    <div class="deal-tags">
+      <span class="deal-tag grey">Fintech</span>
+      <span class="deal-tag grey">Banking</span>
+      <span class="deal-tag grey">EMEA · UK</span>
+      <span class="deal-tag green">Existing client · 100K+ USD ACV</span>
+      <span class="deal-tag teal">EaaS Upsell · 500K+ USD ACV</span>
+      <span class="deal-tag green">POC Completed</span>
+      <span class="deal-tag orange">Waiting for client to sign</span>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main class="main">
+
+<section class="section" id="exec-summary">
+  <div class="section-label">01 · Executive Summary</div>
+  <h2 class="section-title">Revolut at a glance</h2>
+  <p class="section-desc">Europe's most valuable neobank — and Meltwater's potential EaaS partner.</p>
+  <div class="section-rule"></div>
+
+  <div class="exec-stats">
+    <div class="exec-stat"><div class="exec-val">70M+</div><div class="exec-lbl">Customers globally</div></div>
+    <div class="exec-stat"><div class="exec-val">160+</div><div class="exec-lbl">Countries served</div></div>
+    <div class="exec-stat"><div class="exec-val">$6B</div><div class="exec-lbl">2025 revenue</div></div>
+    <div class="exec-stat"><div class="exec-val">$75B</div><div class="exec-lbl">Current valuation</div></div>
+    <div class="exec-stat"><div class="exec-val">$150–200B</div><div class="exec-lbl">IPO target valuation</div></div>
+    <div class="exec-stat"><div class="exec-val">17,000+</div><div class="exec-lbl">Employees</div></div>
+  </div>
+
+  <div class="exec-body">
+    <p>Revolut is Europe's most valuable neobank and the UK's largest fintech, serving 70M+ customers across 160+ countries. Founded in 2015, it posted $6B in 2025 revenue — targeting $9B in 2026 — and holds full banking licences in the UK and EU, with a US charter application filed and new markets in Colombia, Argentina, and Mexico in progress.</p>
+    <p style="margin-top:14px">The company is targeting a $150–200B IPO valuation, most likely on a US exchange, with a secondary share sale at $100B+ targeted for H2 2026. </p>
+    <p style="margin-top:14px">Meltwater holds an active multi-year partnership with Revolut including Meltwater Explore and API, and is currently waiting for Revolut to sign the contract for an EaaS solution — at which point work on Phase 1 will begin to automate (AI-powered) the manual news tagging workflows of Revolut's global communications team.</p>
+  </div>
+</section>
+
+<section class="section" id="contacts">
+  <div class="section-label">02 · Main Contacts</div>
+  <h2 class="section-title">Key stakeholders</h2>
+  <p class="section-desc">Primary contacts across Revolut's communications leadership.</p>
+  <div class="section-rule"></div>
+
+  <div class="contacts-grid">
+
+    <div class="contact-card primary">
+      <div class="contact-name">Mary Mitchell</div>
+      <div class="contact-role">Head of Communications &amp; Government Affairs (Director)</div>
+      <div class="contact-dept">Communications</div>
+      <div class="contact-bio">Director-level comms leader since 2022, progressing from Global Head of Consumer Comms to current role owning all external communications and government affairs globally. Prior roles at Assembly Media and Edelman.</div>
+      <div class="contact-why">Controls budget for communications team.</div>
+    </div>
+
+    <div class="contact-card">
+      <div class="contact-name">Kate Pitt (Bastable)</div>
+      <div class="contact-role">Head of Consumer Communications</div>
+      <div class="contact-dept">Consumer PR</div>
+      <div class="contact-bio">Leads Revolut's global consumer PR function with a team of 30+ specialists. Manages earned media strategy for product launches across all markets. Prior roles at Meta (Reality Labs) and Edelman.</div>
+      <div class="contact-why">Her 30+ team bears the manual tagging burden daily — Phase 1 enrichments directly reduce their operational load.</div>
+    </div>
+
+    <div class="contact-card">
+      <div class="contact-name">Michael Bodansky</div>
+      <div class="contact-role">Global Head of Corporate Communications</div>
+      <div class="contact-dept">Corporate PR</div>
+      <div class="contact-bio">Leads corporate PR, executive positioning, and crisis comms globally. Previously at Barclays, Freuds, and Ogilvy. Named PR Week Rising Star in Top Reputation Managers.</div>
+      <div class="contact-why">Needs rapid tiering and sentiment signals for crisis &amp; regulatory narrative management — core Phase 1 outputs.</div>
+    </div>
+
+    <div class="contact-card tbc">
+      <div class="contact-role-badge">Primary EaaS Stakeholder</div>
+      <div class="contact-name">Jeanne Pouhaër</div>
+      <div class="contact-role">Head of Strategy & Ops</div>
+      <div class="contact-dept">Communications</div>
+      <div class="contact-why">Owns the manual tagging workflow being replaced, extensively uses Meltwater for online news media, is the champion of automation using the Meltwater EaaS solution</div>
+      <div class="contact-dept"><a href="mailto:jeanne.pouhaer@revolut.com" class="contact-email">jeanne.pouhaer@revolut.com</a></div>
+    </div>
+
+    <div class="contact-card tbc">
+      <div class="contact-role-badge">Primary EaaS Stakeholder</div>
+      <div class="contact-name">Carlos Rodríguez Sevilla</div>
+      <div class="contact-role">Senior Data Analyst</div>
+      <div class="contact-dept">Analytics</div>
+      <div class="contact-why">Owns the technical aspects in terms of API, scripting, analytics and visuals on Revolut side. Understands end to end on how the manual tagging is done.</div>
+      <div class="contact-dept"><a href="mailto:carlos.sevilla@revolut.com" class="contact-email">carlos.sevilla@revolut.com</a></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section" id="problem">
+  <div class="section-label">03 · The Problem</div>
+  <h2 class="section-title">Revolut's media intelligence operation today</h2>
+  <p class="section-desc">Six operational considerations that the EaaS solution addresses across Phase 1 and Phase 2.</p>
+  <div class="section-rule"></div>
+
+  <div class="prob-grid">
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">01</span>
+        <span class="prob-title">Manual article classification</span>
+        <span class="ph-pill p1">Phase 1</span>
+      </div>
+      <p class="prob-desc">The communications team manually reads and classifies approximately 2,000 articles per month — assigning sentiment, category, and relevance. This occupies roughly 1–2 hours per manager per day across a team of approximately 30 people, against Revolut's 13 custom categories and its defined toning playbook.</p>
+    </div>
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">02</span>
+        <span class="prob-title">Enrichment quality across the full corpus</span>
+        <span class="ph-pill p12">Phase 1 + 2</span>
+      </div>
+      <p class="prob-desc">Tier 3 articles and competitor mentions are captured but are not tagged with brand-specific assessment or with Revolut's taxonomy. The result is a corpus where enrichment quality is inconsistent across tiers (Worldwide, T1, T2, and T3), limiting the reliability of any cross-tier analysis.</p>
+    </div>
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">03</span>
+        <span class="prob-title">Taxonomy training and consistency overhead</span>
+        <span class="ph-pill p1">Phase 1</span>
+      </div>
+      <p class="prob-desc">Maintaining consistent tagging standards across a distributed team requires ongoing training sessions and structured onboarding for new joiners. When the taxonomy evolves, coordinated retraining is needed across the full group. With EaaS, taxonomy changes are applied at the prompt level and propagate immediately — ongoing governance replaces ongoing training.</p>
+    </div>
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">04</span>
+        <span class="prob-title">No structured competitor benchmarking</span>
+        <span class="ph-pill p2">Phase 2</span>
+      </div>
+      <p class="prob-desc">Competitor brands — Monzo, Wise, N26, Starling — are captured by Meltwater Explore but receive no structured enrichment. There is currently no comparable intelligence on competitor sentiment, category distribution, or narrative positioning to benchmark against Revolut's own coverage.</p>
+    </div>
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">05</span>
+        <span class="prob-title">Multilingual consistency</span>
+        <span class="ph-pill p1">Phase 1</span>
+      </div>
+      <p class="prob-desc">With Revolut active across 40+ markets, non-English coverage arrives in Spanish, Hungarian, French, German, Italian, Portuguese, and more. Tagging quality in non-English articles depends on individual language proficiency within the team, creating variation across markets that is difficult to audit or correct systematically.</p>
+    </div>
+
+    <div class="prob-card">
+      <div class="prob-card-top">
+        <span class="prob-num">06</span>
+        <span class="prob-title">Product and spokesperson coverage tracking</span>
+        <span class="ph-pill p2">Phase 2</span>
+      </div>
+      <p class="prob-desc">With multiple executives regularly quoted in the press and a growing product portfolio across markets, there is currently no structured way to monitor product narrative coverage or spokesperson presence at scale — limiting the team's ability to measure earned media performance by product line or executive.</p>
+    </div>
+
+  </div>
+
+  <div class="cost-banner">
+    <div class="cost-main">
+      <div class="cost-eyebrow">Estimated annual hours allocated to manual article classification</div>
+      <div class="cost-value">7,590 – 15,180</div>
+      <div class="cost-sub">hours per year across the communications team</div>
+    </div>
+    <div class="cost-items">
+      <div class="ci"><div class="ci-val">30</div><div class="ci-lbl">Managers</div></div>
+      <div class="ci"><div class="ci-val">×</div><div class="ci-lbl">&nbsp;</div></div>
+      <div class="ci"><div class="ci-val">1–2 hrs</div><div class="ci-lbl">Daily</div></div>
+      <div class="ci"><div class="ci-val">×</div><div class="ci-lbl">&nbsp;</div></div>
+      <div class="ci"><div class="ci-val">253</div><div class="ci-lbl">Working days</div></div>
+      <div class="ci"><div class="ci-val">=</div><div class="ci-lbl">&nbsp;</div></div>
+      <div class="ci"><div class="ci-val">~12,000 hrs</div><div class="ci-lbl">Mid estimate</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 02. CURRENT STATE WORKFLOW ══ -->
+
+<section class="section" id="offerings">
+  <div class="section-label">04 · Meltwater Offerings</div>
+  <h2 class="section-title">How Meltwater can support Revolut</h2>
+  <p class="section-desc">Three interlocking products forming Revolut's complete media intelligence infrastructure.</p>
+  <div class="section-rule"></div>
+
+  <div class="offerings-grid">
+
+    <div class="offering-card">
+      <div class="offering-num">01</div>
+      <div class="offering-title">Meltwater Explore</div>
+      <div class="offering-sub">Media monitoring platform</div>
+      <div class="offering-desc">Keyword-based searches across thousands of online news sources across multiple languages. Revolut's comms team uses Meltwater Explore as its primary source of daily media coverage — the starting point for all article ingestion.</div>
+      <span class="offering-tag active">Existing</span>
+    </div>
+
+    <div class="offering-card">
+      <div class="offering-num">02</div>
+      <div class="offering-title">Meltwater Export API</div>
+      <div class="offering-sub">Structured daily data delivery</div>
+      <div class="offering-desc">Daily structured JSON or CSV delivery of articles matching configured searches, via a single API endpoint. The delivery backbone for all EaaS enrichments — feeds Revolut's existing data infrastructure without pipeline changes. Two endpoints: <code class="mono-tag">/exports/recurring/custom</code> for automated daily pulls and <code class="mono-tag">/exports/one-time/custom</code> for ad-hoc queries.</div>
+      <span class="offering-tag mixed">Existing/Proposed</span>
+    </div>
+
+    <div class="offering-card">
+      <div class="offering-num">03</div>
+      <div class="offering-title">Meltwater EaaS</div>
+      <div class="offering-sub">Enrichment as a Service</div>
+      <div class="offering-desc">LLM-powered article-level enrichment with custom prompts built to Revolut's taxonomy. Delivers 9 structured enrichment fields per article — including sentiment, relevance, L1/L2 category, tiering, quote detection, and product identification. Phase 1 covers Revolut brand search across Worldwide, T1 and T2 publications at ~20,000 articles/month. Phase 2 extends to competitor monitoring at ~110,000 articles/month.</div>
+      <span class="offering-tag proposed">Proposed</span>
+    </div>
+
+  </div>
+
+  <div class="enrich-section">
+    <div class="enrich-section-hd">Full enrichment catalog  (Analysing full text of online news articles)</div>
+    <table class="enrich-table">
+      <thead>
+        <tr>
+          <th style="width:22%">Enrichment</th>
+          <th>Description</th>
+          <th style="width:10%">Type</th>
+          <th style="width:8%">Phase</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="enrich-name">Sentiment</span></td>
+          <td><span class="enrich-desc">Brand-level sentiment of the article towards Revolut — Positive, Neutral, or Negative</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Relevance</span></td>
+          <td><span class="enrich-desc">Brand-level relevance of the article to Revolut — Major, Minor, or Passing</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">L1 Category</span></td>
+          <td><span class="enrich-desc">Content classification based on Revolut's predefined list of top-level categories</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Tiering</span></td>
+          <td><span class="enrich-desc">Publication tier assigned from Revolut's predefined lists — Worldwide, Tier 1, Tier 2, or Tier 3</span></td>
+          <td><span class="e-type auto">Non-LLM Service</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Revolut Mentions</span></td>
+          <td><span class="enrich-desc">Count of Revolut and competitor mentions within the article</span></td>
+          <td><span class="e-type auto">Non-LLM Service</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Title Translation</span></td>
+          <td><span class="enrich-desc">English translation of the article title for non-English articles</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph1">Ph 1</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">L2 Category</span></td>
+          <td><span class="enrich-desc">Sub-category classification based on Revolut's predefined list of categories under each L1</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph2">Ph 2</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Article Context</span></td>
+          <td><span class="enrich-desc">AI reasoning explaining how the article was tagged — provides transparency on classification decisions</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph2">Ph 2</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">AI Category Proposal</span></td>
+          <td><span class="enrich-desc">LLM-suggested content category without any predefined list — useful for taxonomy discovery</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph2">Ph 2</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Revolut Quote</span></td>
+          <td><span class="enrich-desc">Identifies whether the article contains a direct quote from Revolut</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph2">Ph 2</span></td>
+        </tr>
+        <tr>
+          <td><span class="enrich-name">Revolut Product</span></td>
+          <td><span class="enrich-desc">List of Revolut products mentioned in the article, drawn from a dynamic product list provided by Revolut</span></td>
+          <td><span class="e-type llm">LLM</span></td>
+          <td><span class="e-phase ph2">Ph 2</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+
+
+<section class="section" id="methodology">
+  <div class="section-label">05 · EaaS Methodology</div>
+  <h2 class="section-title">How the EaaS pipeline works</h2>
+  <p class="section-desc">Meltwater's Enrichment as a Service combines custom prompt engineering, large language models, and a rigorous human-validated accuracy framework to deliver structured enrichments at scale — with results Revolut can trust.</p>
+  <div class="section-rule"></div>
+
+  <!-- Design & Validation -->
+  <div class="method-phase">
+    <div class="method-phase-hd">Design &amp; Validation <span style="font-weight:400;opacity:.55;font-size:9px;letter-spacing:.3px">(Completed)</span></div>
+    <div class="method-row-2">
+
+      <div class="method-card pre">
+        <div class="method-num">01 / PROMPT ENGINEERING</div>
+        <div class="method-title">Custom prompts for each enrichment dimension</div>
+        <div class="method-desc">Bespoke prompts built for all 9 LLM-powered enrichments: sentiment, relevance, L1 &amp; L2 category, article context, title translation, AI category proposal, quote detection, and product identification — each aligned to Revolut's taxonomy and editorial standards.</div>
+        <span class="method-tag">9 LLM enrichments · Phase 1 &amp; 2</span>
+      </div>
+
+      <div class="method-card pre">
+        <div class="method-num">02 / VALIDATION</div>
+        <div class="method-title">Accuracy benchmarked before deployment</div>
+        <div class="method-desc">Prompts validated against a 200-article dataset manually tagged by Revolut's comms team. POC achieved 88% category accuracy, 85% relevance, and 81% sentiment — establishing a confirmed baseline before production launch.</div>
+        <span class="method-tag">200-doc validation · POC confirmed</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Production -->
+  <div class="method-phase">
+    <div class="method-phase-hd">Production</div>
+    <div class="method-row-3">
+
+      <div class="method-card prod">
+        <div class="method-num">03 / INGESTION</div>
+        <div class="method-title">Continuous data extraction</div>
+        <div class="method-desc">Meltwater Explore monitors sources across multiple languages, capturing every Revolut mention — and competitor coverage in Phase 2. Articles are deduplicated and queued for enrichment.</div>
+        <span class="method-tag">~20k docs/month · Phase 1</span>
+      </div>
+
+      <div class="method-card prod">
+        <div class="method-num">04 / ENRICHMENT PIPELINE</div>
+        <div class="method-title">LLM processing via Azure OpenAI</div>
+        <div class="method-desc">Each article's full content runs through validated prompts on Azure OpenAI (GPT-family), returning enrichments with a confidence score. Low-confidence articles are flagged <code style="font-family:var(--font-mono);font-size:10.5px;background:var(--grey-100);padding:1px 4px;border-radius:3px">needs_review</code> for human check.</div>
+        <span class="method-tag">Azure OpenAI · GPT-family</span>
+      </div>
+
+      <div class="method-card prod">
+        <div class="method-num">05 / DELIVERY VIA API</div>
+        <div class="method-title">Daily export via Meltwater Export API</div>
+        <div class="method-desc">Enriched articles stored in OpenSearch and pulled daily via <code style="font-family:var(--font-mono);font-size:10.5px;background:var(--grey-100);padding:1px 4px;border-radius:3px">/exports/recurring/custom</code> for automated delivery or <code style="font-family:var(--font-mono);font-size:10.5px;background:var(--grey-100);padding:1px 4px;border-radius:3px">/exports/one-time/custom</code> for ad-hoc queries, in JSON or CSV.</div>
+        <span class="method-tag">Export API · JSON / CSV · Daily</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Ongoing -->
+  <div class="method-phase">
+    <div class="method-phase-hd">Ongoing</div>
+    <div class="method-row-2">
+
+      <div class="method-card post">
+        <div class="method-num">06 / QUARTERLY GOVERNANCE</div>
+        <div class="method-title">Performance review and prompt refinement</div>
+        <div class="method-desc">Meltwater and Revolut conduct quarterly reviews — auditing accuracy, assessing taxonomy changes, and updating prompts or pipeline configuration where needed. Incremental improvements within agreed scope are implemented without contract renegotiation.</div>
+        <span class="method-tag">Quarterly · Meltwater-led</span>
+      </div>
+
+      <div class="method-card post">
+        <div class="method-num">07 / REVOLUT REVIEW</div>
+        <div class="method-title">Targeted spot-checks on flagged articles</div>
+        <div class="method-desc">Articles below the confidence threshold are surfaced as <code style="font-family:var(--font-mono);font-size:10.5px;background:var(--grey-100);padding:1px 4px;border-radius:3px">needs_review</code> for Revolut's team — replacing the previous model of manually reading and tagging every article. Human effort focused where it adds most value.</div>
+        <span class="method-tag">Targeted review · Significant reduction in manual effort</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══ 04. FUTURE STATE WORKFLOW ══ -->
+
+<section class="section" id="current">
+  <div class="section-label">06 · Current State</div>
+  <h2 class="section-title">Current state workflow</h2>
+  <p class="section-desc">Online news is monitored via Meltwater Explore and exported through the Meltwater Export API. Revolut's communications team then reviews, tags, and builds reports from the exported data.</p>
+  <div class="section-rule"></div>
+  <div class="workflow-wrap">
+    <svg viewBox="0 0 960 148" xmlns="http://www.w3.org/2000/svg" font-family="'DM Sans',sans-serif">
+      <rect width="960" height="148" fill="#F7FAFA" rx="12"/>
+
+      <!-- Zone labels -->
+      <text x="324" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#008C94" letter-spacing="1.2">MELTWATER</text>
+      <line x1="180" y1="23" x2="468" y2="23" stroke="#B3E8EB" stroke-width="1.5"/>
+      <text x="714" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#767676" letter-spacing="1.2">REVOLUT</text>
+      <line x1="492" y1="23" x2="936" y2="23" stroke="#DDDDDD" stroke-width="1.5"/>
+
+      <!-- Box 1: News Articles -->
+      <rect x="24" y="36" width="132" height="68" rx="9" fill="#F4F4F4" stroke="#CCCCCC" stroke-width="1.5"/>
+      <text x="90" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="#444444">News</text>
+      <text x="90" y="84" text-anchor="middle" font-size="12.5" font-weight="600" fill="#444444">Articles</text>
+
+      <!-- Arrow 1→2 -->
+      <line x1="156" y1="70" x2="175" y2="70" stroke="#CCCCCC" stroke-width="1.5"/>
+      <polygon points="173,66 180,70 173,74" fill="#CCCCCC"/>
+
+      <!-- Box 2: MW Explore Searches -->
+      <rect x="180" y="36" width="132" height="68" rx="9" fill="#00B0B9" stroke="none"/>
+      <text x="246" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">MW Explore</text>
+      <text x="246" y="84" text-anchor="middle" font-size="12.5" font-weight="600" fill="rgba(255,255,255,0.88)">Searches</text>
+
+      <!-- Arrow 2→3 -->
+      <line x1="312" y1="70" x2="331" y2="70" stroke="#CCCCCC" stroke-width="1.5"/>
+      <polygon points="329,66 336,70 329,74" fill="#CCCCCC"/>
+
+      <!-- Box 3: Exported via API -->
+      <rect x="336" y="36" width="132" height="68" rx="9" fill="#008C94" stroke="none"/>
+      <text x="402" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">Exported</text>
+      <text x="402" y="84" text-anchor="middle" font-size="12.5" font-weight="600" fill="rgba(255,255,255,0.88)">via API</text>
+
+      <!-- Arrow 3→4 (handoff) -->
+      <line x1="468" y1="70" x2="487" y2="70" stroke="#AAAAAA" stroke-width="1.5"/>
+      <polygon points="485,66 492,70 485,74" fill="#AAAAAA"/>
+
+      <!-- Box 4: Review Coverage -->
+      <rect x="492" y="36" width="132" height="68" rx="9" fill="#ffffff" stroke="#444444" stroke-width="1.5"/>
+      <text x="558" y="63" text-anchor="middle" font-size="12.5" font-weight="600" fill="#333333">Manually Review</text>
+      <text x="558" y="80" text-anchor="middle" font-size="12.5" font-weight="600" fill="#333333">Coverage</text>
+
+      <!-- Arrow 4→5 -->
+      <line x1="624" y1="70" x2="643" y2="70" stroke="#CCCCCC" stroke-width="1.5"/>
+      <polygon points="641,66 648,70 641,74" fill="#CCCCCC"/>
+
+      <!-- Box 5: Tag Manually -->
+      <rect x="648" y="36" width="132" height="68" rx="9" fill="#ffffff" stroke="#444444" stroke-width="1.5"/>
+      <text x="714" y="58" text-anchor="middle" font-size="12.5" font-weight="600" fill="#333333">Tag Manually</text>
+      <text x="714" y="74" text-anchor="middle" font-size="10" font-weight="500" fill="#767676">Sentiment · Category</text>
+      <text x="714" y="88" text-anchor="middle" font-size="10" font-weight="500" fill="#767676">Relevance</text>
+
+      <!-- Arrow 5→6 -->
+      <line x1="780" y1="70" x2="799" y2="70" stroke="#CCCCCC" stroke-width="1.5"/>
+      <polygon points="797,66 804,70 797,74" fill="#CCCCCC"/>
+
+      <!-- Box 6: Build Reports -->
+      <rect x="804" y="36" width="132" height="68" rx="9" fill="#F4F4F4" stroke="#CCCCCC" stroke-width="1.5"/>
+      <text x="870" y="58" text-anchor="middle" font-size="12.5" font-weight="600" fill="#444444">Build Reports</text>
+      <text x="870" y="74" text-anchor="middle" font-size="10" font-weight="500" fill="#767676">Ad-hoc &amp; periodic</text>
+      <text x="870" y="88" text-anchor="middle" font-size="10" font-weight="500" fill="#767676">coverage reports</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ══ 03. METHODOLOGY ══ -->
+
+<section class="section" id="future">
+  <div class="section-label">07 · Future State</div>
+  <h2 class="section-title">How Revolut's workflow would look with EaaS</h2>
+  <p class="section-desc">With EaaS in place, the same daily intelligence would be structured, consistent, and delivered automatically. Revolut's teams could shift from manual tagging to acting on insights, with human effort reserved for exceptions and quality assurance.</p>
+  <div class="section-rule"></div>
+  <div class="workflow-wrap">
+    <svg viewBox="0 0 960 304" xmlns="http://www.w3.org/2000/svg" font-family="'DM Sans',sans-serif">
+      <rect width="960" height="296" fill="#F7FAFA" rx="12"/>
+
+      <!-- Zone labels -->
+      <text x="480" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#008C94" letter-spacing="1.2">MELTWATER</text>
+      <line x1="180" y1="23" x2="780" y2="23" stroke="#B3E8EB" stroke-width="1.5"/>
+      <text x="870" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#767676" letter-spacing="1.2">REVOLUT</text>
+      <line x1="804" y1="23" x2="936" y2="23" stroke="#DDDDDD" stroke-width="1.5"/>
+
+      <!-- Box 1: News Articles (external) -->
+      <rect x="24" y="36" width="132" height="68" rx="9" fill="#F4F4F4" stroke="#CCCCCC" stroke-width="1.5"/>
+      <text x="90" y="67" text-anchor="middle" font-size="12.5" font-weight="600" fill="#444444">News</text>
+      <text x="90" y="84" text-anchor="middle" font-size="12.5" font-weight="600" fill="#444444">Articles</text>
+
+      <!-- Arrow 1→2 -->
+      <line x1="156" y1="70" x2="175" y2="70" stroke="#CCCCCC" stroke-width="1.5"/>
+      <polygon points="173,66 180,70 173,74" fill="#CCCCCC"/>
+
+      <!-- Box 2: MW Explore -->
+      <rect x="180" y="36" width="132" height="68" rx="9" fill="#00B0B9" stroke="none"/>
+      <text x="246" y="60" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">MW Explore</text>
+      <text x="246" y="76" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">Keyword-based searches</text>
+      <text x="246" y="91" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">Continuous monitoring</text>
+
+      <!-- Arrow 2→3 -->
+      <line x1="312" y1="70" x2="331" y2="70" stroke="#B3E8EB" stroke-width="1.5"/>
+      <polygon points="329,66 336,70 329,74" fill="#B3E8EB"/>
+
+      <!-- Box 3: AI Enrichment -->
+      <rect x="336" y="36" width="132" height="68" rx="9" fill="#008C94" stroke="none"/>
+      <text x="402" y="62" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">AI Enrichment</text>
+      <text x="402" y="78" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">LLM + Custom Prompts</text>
+      <text x="402" y="93" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.75)">9 Enrichments</text>
+
+      <!-- Arrow 3→4 -->
+      <line x1="468" y1="70" x2="487" y2="70" stroke="#B3E8EB" stroke-width="1.5"/>
+      <polygon points="485,66 492,70 485,74" fill="#B3E8EB"/>
+
+      <!-- Box 4: OpenSearch -->
+      <rect x="492" y="36" width="132" height="68" rx="9" fill="#005F66" stroke="none"/>
+      <text x="558" y="62" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">OpenSearch</text>
+      <text x="558" y="78" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">Enriched data</text>
+      <text x="558" y="93" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">indexed &amp; stored</text>
+
+      <!-- Arrow 4→5 -->
+      <line x1="624" y1="70" x2="643" y2="70" stroke="#B3E8EB" stroke-width="1.5"/>
+      <polygon points="641,66 648,70 641,74" fill="#B3E8EB"/>
+
+      <!-- Box 5: Export API -->
+      <rect x="648" y="36" width="132" height="68" rx="9" fill="#00B0B9" stroke="none"/>
+      <text x="714" y="64" text-anchor="middle" font-size="12.5" font-weight="600" fill="#ffffff">Export API</text>
+      <text x="714" y="80" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">Daily pull</text>
+      <text x="714" y="95" text-anchor="middle" font-size="10" font-weight="500" fill="rgba(255,255,255,0.88)">JSON / CSV</text>
+
+      <!-- Arrow 5→6 (handoff to Revolut) -->
+      <line x1="780" y1="70" x2="799" y2="70" stroke="#AAAAAA" stroke-width="1.5"/>
+      <polygon points="797,66 804,70 797,74" fill="#AAAAAA"/>
+
+      <!-- Box 6: Revolut Systems -->
+      <rect x="804" y="36" width="132" height="68" rx="9" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1.5"/>
+      <text x="870" y="64" text-anchor="middle" font-size="12.5" font-weight="600" fill="#005F66">Revolut</text>
+      <text x="870" y="80" text-anchor="middle" font-size="10" font-weight="500" fill="#008C94">Reporting</text>
+      <text x="870" y="95" text-anchor="middle" font-size="10" font-weight="500" fill="#008C94">Analytics</text>
+
+      <!-- ── Governance panel (below AI Enrichment, quarterly) ── -->
+      <!-- Down arrow from AI Enrichment -->
+      <line x1="396" y1="104" x2="396" y2="130" stroke="#A100C2" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <polygon points="392,128 396,135 400,128" fill="#A100C2"/>
+      <!-- Up arrow back (prompts refined) -->
+      <line x1="408" y1="130" x2="408" y2="106" stroke="#A100C2" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <polygon points="404,108 408,101 412,108" fill="#A100C2"/>
+
+      <rect x="180" y="135" width="444" height="90" rx="9" fill="#F9F0FC" stroke="#D9A3E8" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="200" y="157" font-size="9.5" font-weight="700" fill="#7B00A0" letter-spacing=".8">PROMPT ENGINEERING &amp; GOVERNANCE</text>
+      <rect x="546" y="145" width="62" height="15" rx="4" fill="#A100C2"/>
+      <text x="577" y="156" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">QUARTERLY</text>
+      <text x="200" y="175" font-size="10.5" fill="#5A006B">Custom prompts for all 9 LLM enrichments · aligned to Revolut taxonomy</text>
+      <text x="200" y="192" font-size="10.5" fill="#5A006B">Accuracy audit · prompt refinement · taxonomy review</text>
+      <text x="200" y="209" font-size="10.5" fill="#5A006B">Pipeline updates within agreed scope</text>
+
+      <!-- ── Revolut Review panel (below Export API + Revolut Systems) ── -->
+      <!-- Down arrow from Revolut Systems -->
+      <line x1="870" y1="104" x2="870" y2="130" stroke="#888888" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <polygon points="866,128 870,135 874,128" fill="#888888"/>
+
+      <rect x="648" y="135" width="288" height="90" rx="9" fill="#F4F4F4" stroke="#BBBBBB" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="668" y="157" font-size="9.5" font-weight="700" fill="#444444" letter-spacing=".8">REVOLUT REVIEW</text>
+      <rect x="843" y="145" width="56" height="15" rx="4" fill="#767676"/>
+      <text x="871" y="156" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">ONGOING</text>
+      <text x="668" y="175" font-size="10.5" fill="#555555">needs_review — articles flagged</text>
+      <text x="668" y="192" font-size="10.5" fill="#555555">for manual check</text>
+      <text x="668" y="209" font-size="10.5" fill="#555555">Random spot-checks — general QA</text>
+
+      <!-- Footer bar -->
+      <rect x="24" y="250" width="912" height="26" rx="6" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+      <text x="480" y="267" text-anchor="middle" font-size="10.5" font-weight="600" fill="#005F66">Automated enrichment for every article  ·  Human review focused on flagged and spot-checked articles  ·  Quarterly governance keeps accuracy sharp</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ══ 05. ARCHITECTURE ══ -->
+
+<section class="section" id="enrichment">
+  <div class="section-label">08 · Enrichment in Action</div>
+  <h2 class="section-title">See what the pipeline delivers</h2>
+  <p class="section-desc">A sample of articles from the 200-doc POC — spanning languages, sentiments, and categories — showing the enrichment output exactly as it arrives via the Export API. JSON output as delivered via the Export API.</p>
+  <div class="section-rule"></div>
+  <div class="article-cards" id="cards-container"></div>
+</section>
+
+<!-- ══ 07. ACCURACY & VALIDATION ══ -->
+
+<section class="section" id="browse">
+  <div class="section-label">09 · POC Dataset</div>
+  <h2 class="section-title">POC dataset — 200 enriched articles</h2>
+  <p class="section-desc">Filter and explore the 200-article proof of concept dataset. View the full dataset with advanced filtering in Google Sheets.</p>
+  <div class="section-rule"></div>
+
+  <div class="table-controls">
+    <input type="text" class="f-search" id="tbl-search" placeholder="Search titles…" oninput="filterTable()">
+    <select class="f-select" id="f-sentiment" onchange="filterTable()">
+      <option value="">All sentiment</option>
+      <option>POSITIVE</option><option>NEUTRAL</option><option>NEGATIVE</option>
+    </select>
+    <select class="f-select" id="f-relevance" onchange="filterTable()">
+      <option value="">All relevance</option>
+      <option>MAJOR</option><option>MINOR</option><option>PASSING</option>
+    </select>
+    <select class="f-select" id="f-category" onchange="filterTable()">
+      <option value="">All categories</option>
+      <option>Primary Bank and Local Credibility</option>
+      <option>Consumer Protection and Support</option>
+      <option>Licensing &amp; Expansion</option>
+      <option>Financial Health &amp; Safeguarding</option>
+      <option>Culture &amp; People</option>
+      <option>Partnerships/Ecosystem</option>
+      <option>Product Launches and Milestones</option>
+      <option>Product Storytelling</option>
+      <option>Sponsorships &amp; Consumer Partnerships</option>
+      <option>Innovation Thought Leadership</option>
+      <option>Scale and Growth</option>
+      <option>Data Protection</option>
+      <option>CSR</option>
+    </select>
+    <select class="f-select" id="f-language" onchange="filterTable()">
+      <option value="">All languages</option>
+      <option value="en">English (en)</option>
+      <option value="es">Spanish (es)</option>
+      <option value="hu">Hungarian (hu)</option>
+      <option value="fr">French (fr)</option>
+      <option value="de">German (de)</option>
+      <option value="it">Italian (it)</option>
+      <option value="pt">Portuguese (pt)</option>
+      <option value="ro">Romanian (ro)</option>
+      <option value="lt">Lithuanian (lt)</option>
+      <option value="no">Norwegian (no)</option>
+      <option value="zh-Hans">Chinese (zh-Hans)</option>
+    </select>
+    <a href="https://docs.google.com/spreadsheets/d/1xTiQnWoqb5MCS9zGo86gfivpc24R1QkPo8kJ0i0TQ6k/edit?usp=sharing" target="_blank" class="gs-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+      View full 200-article dataset →
+    </a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="dtable" id="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Lang</th>
+          <th>Source</th>
+          <th>Tier</th>
+          <th>Sentiment</th>
+          <th>Relevance</th>
+          <th>Category</th>
+          <th>Conf.</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="no-results" class="no-results" style="display:none">No articles match your filters.</div>
+  </div>
+  <div class="table-footer">
+    <span id="table-count">Showing 40 articles</span>
+    <div class="pg-btns" id="pg-btns"></div>
+  </div>
+</section>
+
+<!-- ══ 09. DATA INSIGHTS ══ -->
+
+<section class="section" id="accuracy">
+  <div class="section-label">10 · POC Accuracy</div>
+  <h2 class="section-title">POC results: Benchmarked on 200 Revolut articles</h2>
+  <p class="section-desc">Every enrichment dimension was independently validated against Revolut's own editorial team coding — using the exact toning playbook Revolut's communications managers apply daily.</p>
+  <div class="section-rule"></div>
+
+  <div class="acc-grid">
+    <div class="acc-card">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#F4F4F4" stroke-width="12"/>
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#00B0B9" stroke-width="12"
+            stroke-dasharray="304.9 345.4" stroke-linecap="round"
+            style="transition:stroke-dasharray 1.2s ease"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct">88.21%</div>
+          <div class="ring-frac">172 / 195</div>
+        </div>
+      </div>
+      <div class="acc-label">Category Accuracy</div>
+      <div class="acc-sub">13 Revolut-specific categories correctly assigned — highest-complexity dimension</div>
+    </div>
+    <div class="acc-card">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#F4F4F4" stroke-width="12"/>
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#008C94" stroke-width="12"
+            stroke-dasharray="293.8 345.4" stroke-linecap="round"
+            style="transition:stroke-dasharray 1.2s ease"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct">85.05%</div>
+          <div class="ring-frac">165 / 194</div>
+        </div>
+      </div>
+      <div class="acc-label">Relevance Accuracy</div>
+      <div class="acc-sub">Major / Minor / Passing relevance correctly classified across all languages</div>
+    </div>
+    <div class="acc-card">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#F4F4F4" stroke-width="12"/>
+          <circle cx="70" cy="70" r="55" fill="none" stroke="#005F66" stroke-width="12"
+            stroke-dasharray="278.5 345.4" stroke-linecap="round"
+            style="transition:stroke-dasharray 1.2s ease"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct">80.56%</div>
+          <div class="ring-frac">145 / 180</div>
+        </div>
+      </div>
+      <div class="acc-label">Sentiment Accuracy</div>
+      <div class="acc-sub">Positive / Neutral / Negative tone correctly identified against Revolut's toning playbook</div>
+    </div>
+  </div>
+  <div class="acc-footnote">
+    Accuracy benchmarked against a <strong>200-article gold dataset</strong> of human-coded Revolut coverage. POC run used 200 articles spanning 15 languages. Articles below confidence threshold are flagged <code style="font-family:var(--font-mono);font-size:11px;background:rgba(0,176,185,0.15);padding:1px 5px;border-radius:3px">needs_review: true</code> for human review. Methodology and thresholds refined via quarterly governance reviews.
+  </div>
+</section>
+
+<!-- ══ 08. BROWSE THE DATA ══ -->
+
+<section class="section" id="insights">
+  <div class="section-label">11 · What the POC Tells Us</div>
+  <h2 class="section-title">What the 200-doc POC reveals</h2>
+  <p class="section-desc">Aggregate distributions from the proof of concept run — a preview of the structured intelligence Revolut receives with every daily export.</p>
+  <div class="section-rule"></div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Sentiment Distribution</div>
+      <div class="chart-sub">200 articles — Positive / Neutral / Negative</div>
+      <div class="chart-wrap"><canvas id="chart-sentiment"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Relevance Distribution</div>
+      <div class="chart-sub">200 articles — Major / Minor / Passing</div>
+      <div class="chart-wrap"><canvas id="chart-relevance"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Language Distribution</div>
+      <div class="chart-sub">200 articles — top languages</div>
+      <div class="chart-wrap"><canvas id="chart-language"></canvas></div>
+    </div>
+    <div class="chart-card wide">
+      <div class="chart-title">Category Distribution</div>
+      <div class="chart-sub">Articles per category — all 13 Revolut-defined categories</div>
+      <div class="chart-wrap tall"><canvas id="chart-category"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 10. IMPACT & VALUE-ADD ══ -->
+
+<section class="section" id="impact">
+  <div class="section-label">12 · Impact &amp; Value Add</div>
+  <h2 class="section-title">What this means for Revolut</h2>
+  <p class="section-desc">EaaS delivers measurable time savings, broader intelligence coverage, and a consistent, auditable tagging framework — from day one of Phase 1, with competitor monitoring unlocked in Phase 2.</p>
+  <div class="section-rule"></div>
+
+  <div class="impact-grid">
+    <div class="imp-card">
+      <div class="imp-value">~12,000</div>
+      <div class="imp-label">Hours reclaimed annually</div>
+      <div class="imp-desc">Eliminating 1–2 hours of daily manual tagging across 30 managers frees over 12,000 hours per year for strategic communications work.</div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-value">15+</div>
+      <div class="imp-label">Languages, consistently enriched</div>
+      <div class="imp-desc">From English and Spanish to Hungarian, Lithuanian, and Mandarin — every article receives the same quality of enrichment regardless of language.</div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-value">88%+</div>
+      <div class="imp-label">Validated accuracy from day one</div>
+      <div class="imp-desc">The pipeline launches with accuracy benchmarked against Revolut's own editorial standards — not a generic LLM, but one trained on Revolut's taxonomy and toning playbook.</div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-value">100%</div>
+      <div class="imp-label">Full-corpus coverage</div>
+      <div class="imp-desc">Today only a top-tier sample is manually reviewed. EaaS enriches every article captured by Meltwater Explore — ensuring nothing is missed.</div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-value">Ph2</div>
+      <div class="imp-label">Competitor intelligence unlocked</div>
+      <div class="imp-desc">Phase 2 extends the same enrichment pipeline to competitor brands — delivering structured benchmarking data (~110k docs/month) that today doesn't exist at all.</div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-value">Daily</div>
+      <div class="imp-label">Structured, schema-stable delivery</div>
+      <div class="imp-desc">Every day, Revolut receives a structured JSON or CSV export with consistent fields, confidence scores, and <code style="font-family:var(--font-mono);font-size:11px">needs_review</code> flags — ready for downstream analytics.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="phases">
+  <div class="section-label">13 · Phases</div>
+  <h2 class="section-title">Delivery in two phases</h2>
+  <p class="section-desc">Phase 1 focuses on Revolut brand enrichment across top-tier publications. Phase 2 extends coverage and adds competitor monitoring.</p>
+  <div class="section-rule"></div>
+  <div class="phase-row">
+<div class="phase-row">
+    <div class="phase-card ph1">
+      <span class="ph-badge">Phase 1</span>
+      <div class="ph-title">Revolut brand enrichment</div>
+      <div class="ph-items">
+        <div class="ph-item">Revolut brand search · Worldwide, T1 and T2 publications</div>
+        <div class="ph-item">~20,000 articles/month via Meltwater Export API</div>
+        <div class="ph-item">Enrichments: Sentiment · Relevance · L1 Category · Tiering · Revolut Mentions · Translated Title</div>
+        <div class="ph-item">Daily delivery · JSON / CSV</div>
+        <div class="ph-item">Quarterly governance review cadence</div>
+      </div>
+    </div>
+    <div class="phase-card ph2">
+      <span class="ph-badge">Phase 2</span>
+      <div class="ph-title">+ Competitor monitoring</div>
+      <div class="ph-items">
+        <div class="ph-item">Competitor searches added · all publications including T3</div>
+        <div class="ph-item">~110,000 articles/month (Revolut + competitors)</div>
+        <div class="ph-item">Additional enrichments: L2 Category · Article Context · AI Category Proposal · Quote Detection · Revolut Product</div>
+        <div class="ph-item">2–3 months after Phase 1 delivery</div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<section class="section" id="architecture">
+  <div class="section-label">14 · Architecture</div>
+  <h2 class="section-title">Technical architecture</h2>
+  <p class="section-desc">Two views of the same system — a clean overview for the business, and a detailed technical diagram for engineering and integration teams.</p>
+  <div class="section-rule"></div>
+
+  <div class="arch-tabs">
+    <button class="arch-tab active" onclick="switchArch('highlevel',this)">High-Level Overview</button>
+    <button class="arch-tab" onclick="switchArch('detailed',this)">Technical Detail</button>
+  </div>
+
+  <div class="arch-panel active" id="arch-highlevel">
+    <div class="workflow-wrap">
+      <svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" font-family="'DM Sans',sans-serif">
+        <rect width="960" height="300" fill="#F7FAFA" rx="12"/>
+
+        <!-- Zone labels -->
+        <rect x="20" y="18" width="230" height="24" rx="5" fill="#E6F8F9"/>
+        <text x="135" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66" letter-spacing=".5">MELTWATER PLATFORM</text>
+
+        <rect x="365" y="18" width="230" height="24" rx="5" fill="#E6F8F9"/>
+        <text x="480" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66" letter-spacing=".5">ENRICHMENT ENGINE</text>
+
+        <rect x="710" y="18" width="230" height="24" rx="5" fill="#E6F8F9"/>
+        <text x="825" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66" letter-spacing=".5">DELIVERY LAYER</text>
+
+        <!-- Zone 1: Meltwater -->
+        <rect x="20" y="56" width="230" height="200" rx="12" fill="white" stroke="#B3E8EB" stroke-width="2"/>
+        <!-- MW Explore box -->
+        <rect x="36" y="74" width="198" height="60" rx="8" fill="#00B0B9"/>
+        <text x="135" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="white">Meltwater Explore</text>
+        <text x="135" y="116" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">Media monitoring · 15+ languages</text>
+        <!-- Article DB box -->
+        <rect x="36" y="146" width="198" height="50" rx="8" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+        <text x="135" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="#005F66">Article Storage</text>
+        <text x="135" y="184" text-anchor="middle" font-size="11" fill="#008C94">Deduped · language-tagged</text>
+
+        <!-- Arrow zone 1 → zone 2 -->
+        <line x1="250" y1="156" x2="360" y2="156" stroke="#00B0B9" stroke-width="2.5"/>
+        <polygon points="357,151 365,156 357,161" fill="#00B0B9"/>
+        <text x="305" y="149" text-anchor="middle" font-size="10" fill="#008C94" font-weight="600">articles</text>
+
+        <!-- Zone 2: Enrichment -->
+        <rect x="365" y="56" width="230" height="200" rx="12" fill="white" stroke="#B3E8EB" stroke-width="2"/>
+        <!-- Prompt engine -->
+        <rect x="381" y="74" width="198" height="50" rx="8" fill="#005F66"/>
+        <text x="480" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="white">Custom Prompt Engine</text>
+        <text x="480" y="112" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">Revolut taxonomy · 13 categories</text>
+        <!-- Azure OpenAI -->
+        <rect x="381" y="135" width="198" height="50" rx="8" fill="#A100C2"/>
+        <text x="480" y="157" text-anchor="middle" font-size="13" font-weight="700" fill="white">Azure OpenAI (LLM)</text>
+        <text x="480" y="173" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">GPT-family · sentiment + category</text>
+        <!-- OpenSearch -->
+        <rect x="381" y="196" width="198" height="46" rx="8" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+        <text x="480" y="216" text-anchor="middle" font-size="12" font-weight="600" fill="#005F66">OpenSearch Index</text>
+        <text x="480" y="232" text-anchor="middle" font-size="11" fill="#008C94">Structured enrichments stored</text>
+
+        <!-- Arrow zone 2 → zone 3 -->
+        <line x1="595" y1="156" x2="705" y2="156" stroke="#00B0B9" stroke-width="2.5"/>
+        <polygon points="702,151 710,156 702,161" fill="#00B0B9"/>
+        <text x="650" y="149" text-anchor="middle" font-size="10" fill="#008C94" font-weight="600">JSON/CSV</text>
+
+        <!-- Zone 3: Delivery -->
+        <rect x="710" y="56" width="230" height="200" rx="12" fill="white" stroke="#B3E8EB" stroke-width="2"/>
+        <!-- Export API -->
+        <rect x="726" y="74" width="198" height="50" rx="8" fill="#008C94"/>
+        <text x="825" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="white">Export API</text>
+        <text x="825" y="112" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">/recurring/custom · /one-time/custom</text>
+        <!-- Revolut systems -->
+        <rect x="726" y="135" width="198" height="60" rx="8" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+        <text x="825" y="159" text-anchor="middle" font-size="13" font-weight="600" fill="#005F66">Revolut Data Layer</text>
+        <text x="825" y="175" text-anchor="middle" font-size="11" fill="#008C94">Reporting · Dashboards</text>
+        <text x="825" y="189" text-anchor="middle" font-size="11" fill="#008C94">Competitor intelligence (Ph2)</text>
+
+        <!-- Daily pull label -->
+        <rect x="726" y="208" width="198" height="36" rx="6" fill="#005F66"/>
+        <text x="825" y="226" text-anchor="middle" font-size="11" font-weight="700" fill="white">⚡  Daily automated pull</text>
+        <text x="825" y="240" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.75)">Revolut-initiated · JSON or CSV</text>
+
+        <!-- Footnote -->
+        <text x="480" y="275" text-anchor="middle" font-size="10.5" fill="#767676">Enrichment pipeline managed by Meltwater · Revolut accesses structured output only · No raw model exposure</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="arch-panel" id="arch-detailed">
+    <div class="workflow-wrap">
+      <svg viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg" font-family="'DM Sans',sans-serif">
+        <rect width="960" height="420" fill="#F7FAFA" rx="12"/>
+        <text x="480" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#767676" letter-spacing="1">DETAILED TECHNICAL ARCHITECTURE</text>
+
+        <!-- Row 1: Sources -->
+        <rect x="30" y="38" width="180" height="56" rx="8" fill="#1E1E1E"/>
+        <text x="120" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="white">MW Explore</text>
+        <text x="120" y="78" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.7)">15+ language sources</text>
+
+        <rect x="230" y="38" width="180" height="56" rx="8" fill="#1E1E1E"/>
+        <text x="320" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="white">Article Metadata</text>
+        <text x="320" y="78" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.7)">title · body · source · tier · date</text>
+
+        <!-- Arrow row1 → row2 -->
+        <line x1="220" y1="180" x2="220" y2="205" stroke="#00B0B9" stroke-width="2"/>
+        <polygon points="216,203 220,210 224,203" fill="#00B0B9"/>
+
+        <!-- Row 2: Pipeline core -->
+        <rect x="30" y="148" width="590" height="44" rx="8" fill="#00B0B9"/>
+        <text x="325" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="white">Enrichment Pipeline Orchestrator</text>
+        <text x="325" y="182" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.85)">article batching · language routing · retry logic · confidence thresholding</text>
+
+        <!-- Arrow col -->
+        <line x1="120" y1="94" x2="120" y2="148" stroke="#444" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="320" y1="94" x2="320" y2="148" stroke="#444" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <!-- Row 3: LLM + Gold -->
+        <rect x="30" y="210" width="270" height="70" rx="8" fill="#A100C2"/>
+        <text x="165" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="white">Azure OpenAI (GPT)</text>
+        <text x="165" y="252" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">Custom Revolut prompts</text>
+        <text x="165" y="268" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.7)">sentiment · category · relevance · confidence</text>
+
+        <rect x="320" y="210" width="300" height="70" rx="8" fill="#005F66"/>
+        <text x="470" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="white">Gold Dataset Validation</text>
+        <text x="470" y="252" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">200 human-tagged articles · Revolut toning playbook</text>
+        <text x="470" y="268" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.7)">Category 88.21% · Relevance 85.05% · Sentiment 80.56%</text>
+
+        <!-- Arrows row3 → row4 -->
+        <line x1="165" y1="280" x2="165" y2="312" stroke="#A100C2" stroke-width="2"/>
+        <polygon points="161,310 165,317 169,310" fill="#A100C2"/>
+        <line x1="470" y1="280" x2="470" y2="312" stroke="#005F66" stroke-width="2" stroke-dasharray="4,3"/>
+
+        <!-- Row 4: OpenSearch -->
+        <rect x="30" y="316" width="590" height="44" rx="8" fill="#008C94"/>
+        <text x="325" y="334" text-anchor="middle" font-size="12" font-weight="700" fill="white">OpenSearch Index</text>
+        <text x="325" y="350" text-anchor="middle" font-size="10.5" fill="rgba(255,255,255,0.85)">structured enrichments · queryable · JSON-serialised · confidence flagging for needs_review articles</text>
+
+        <!-- Arrow row4 → row5 -->
+        <line x1="325" y1="360" x2="325" y2="384" stroke="#00B0B9" stroke-width="2"/>
+        <polygon points="321,382 325,389 329,382" fill="#00B0B9"/>
+
+        <!-- Row 5: API endpoints -->
+        <rect x="30" y="388" width="275" height="22" rx="6" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+        <text x="167" y="403" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66">/exports/recurring/custom  →  daily automated pull</text>
+
+        <rect x="320" y="388" width="300" height="22" rx="6" fill="#E6F8F9" stroke="#B3E8EB" stroke-width="1"/>
+        <text x="470" y="403" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66">/exports/one-time/custom  →  ad-hoc query</text>
+
+        <!-- Right side: Revolut output -->
+        <rect x="670" y="38" width="265" height="160" rx="10" fill="white" stroke="#B3E8EB" stroke-width="2"/>
+        <text x="802" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#005F66" letter-spacing=".4">REVOLUT OUTPUT</text>
+        <rect x="686" y="68" width="233" height="32" rx="6" fill="#E6F8F9"/>
+        <text x="802" y="87" text-anchor="middle" font-size="11" font-weight="600" fill="#005F66">Phase 1 — Revolut brand</text>
+        <text x="802" y="99" text-anchor="middle" font-size="10" fill="#008C94">~20,000 enriched docs/month</text>
+        <rect x="686" y="110" width="233" height="32" rx="6" fill="#F5E6FA"/>
+        <text x="802" y="129" text-anchor="middle" font-size="11" font-weight="600" fill="#A100C2">Phase 2 — + Competitors</text>
+        <text x="802" y="141" text-anchor="middle" font-size="10" fill="#A100C2" opacity=".8">~110,000 enriched docs/month</text>
+        <rect x="686" y="152" width="233" height="32" rx="6" fill="#1E1E1E"/>
+        <text x="802" y="167" text-anchor="middle" font-size="11" font-weight="600" fill="white">JSON or CSV output</text>
+        <text x="802" y="181" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.65)">structured · schema-stable · daily</text>
+
+        <!-- Governance note -->
+        <rect x="670" y="212" width="265" height="56" rx="8" fill="#FDF0EB" stroke="#E8490F" stroke-width="1" opacity=".9"/>
+        <text x="802" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#C13A08">Governance</text>
+        <text x="802" y="248" text-anchor="middle" font-size="10.5" fill="#C13A08">Quarterly reviews · accuracy audits</text>
+        <text x="802" y="262" text-anchor="middle" font-size="10.5" fill="#C13A08">prompt refinement · schema updates</text>
+
+        <!-- Connection to API endpoints -->
+        <line x1="802" y1="268" x2="802" y2="388" stroke="#E8490F" stroke-width="1.5" stroke-dasharray="5,3" opacity=".5"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 06. ENRICHMENT IN ACTION ══ -->
+
+<!-- ══ 15. PRICING ══ -->
+<section class="section" id="pricing">
+  <div class="section-label">15 · Pricing</div>
+  <h2 class="section-title">Pricing overview</h2>
+  <p class="section-desc">Annual recurring pricing covering the full scope — effort, LLM costs, and infrastructure — for Phase 2 at full production volume.</p>
+  <div class="section-rule"></div>
+
+  <!-- Scope snapshot -->
+  <div class="pricing-scope">
+    <div class="ps-item"><div class="ps-val">110K</div><div class="ps-lbl">Articles / month</div></div>
+    <div class="ps-item"><div class="ps-val">9</div><div class="ps-lbl">LLM enrichments</div></div>
+    <div class="ps-item"><div class="ps-val">GPT 5.1</div><div class="ps-lbl">LLM model</div></div>
+    <div class="ps-item"><div class="ps-val">Daily</div><div class="ps-lbl">API delivery</div></div>
+  </div>
+
+  <!-- Three component cards -->
+  <div class="pricing-components">
+
+    <div class="pc-card">
+      <div class="pc-num">01</div>
+      <div class="pc-title">Effort &amp; Services</div>
+      <div class="pc-sub">One-time + Ongoing</div>
+      <div class="pc-items">
+        <div class="pc-item">Initial prompt engineering for all 9 LLM enrichments</div>
+        <div class="pc-item">Deployment of enrichment pipeline to production</div>
+        <div class="pc-item">Quarterly prompt optimisation and governance reviews — approximately 1 working week per quarter</div>
+        <div class="pc-item">Ongoing confidence score monitoring and accuracy maintenance</div>
+      </div>
+    </div>
+
+    <div class="pc-card">
+      <div class="pc-num">02</div>
+      <div class="pc-title">LLM Costs</div>
+      <div class="pc-sub">Usage-based · GPT 5.1</div>
+      <div class="pc-items">
+        <div class="pc-item">Priced on average input and output token consumption per document, per prompt</div>
+        <div class="pc-item">GPT 5.1 model — higher quality tier selected as accuracy is paramount for client</div>
+        <div class="pc-item">Daily batch API pricing applied to optimise cost at volume</div>
+        <div class="pc-item">Near real-time standard pricing available if required</div>
+      </div>
+    </div>
+
+    <div class="pc-card">
+      <div class="pc-num">03</div>
+      <div class="pc-title">Infrastructure</div>
+      <div class="pc-sub">Hosting + Maintenance</div>
+      <div class="pc-items">
+        <div class="pc-item">Data storage for all enriched article output</div>
+        <div class="pc-item">Compute costs to run the enrichment pipeline and API calls</div>
+        <div class="pc-item">Hosting and server costs</div>
+        <div class="pc-item">General infrastructure maintenance and monitoring</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Total ARR -->
+  <div class="pricing-total">
+    <div class="pt-left">
+      <div class="pt-eyebrow">Solution ARR</div>
+      <div class="pt-label">Full Phase 1 & 2 scope · 110K articles/month · 9 enrichments · GPT 5.1 · Delivery via API</div>
+      <div class="pt-label">Analyse opening text and full text of online news articles</div>
+      <div class="pt-note">Covers all effort, LLM usage, and infrastructure components. Estimated annual LLM costs 140K USD (standard LLM API) and half that price for a daily batch.</div>
+    </div>
+    <div class="pt-right">
+      <div class="pt-value">~$500K USD</div>
+      <div class="pt-period">per year</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══ QUICK LINKS ══ -->
+<section class="section" id="links">
+  <div class="section-label">Resources</div>
+  <h2 class="section-title">Quick links</h2>
+  <p class="section-desc">Key documents for reference.</p>
+  <div class="section-rule"></div>
+  <div class="quick-links">
+
+    <a href="https://docs.google.com/document/d/1xZBofif7a9V4qWzynHvis8OeO8yjR2Ikez4mEzEobdE/edit?usp=sharing" target="_blank" rel="noopener" class="ql-card">
+      <div class="ql-icon doc">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 2h7l4 4v12a1 1 0 01-1 1H5a1 1 0 01-1-1V3a1 1 0 011-1z" fill="#00B0B9" opacity=".25"/>
+          <path d="M12 2l4 4h-3a1 1 0 01-1-1V2z" fill="#008C94"/>
+          <rect x="6" y="9" width="8" height="1.2" rx=".6" fill="#005F66"/>
+          <rect x="6" y="11.8" width="6" height="1.2" rx=".6" fill="#005F66"/>
+          <rect x="6" y="14.6" width="7" height="1.2" rx=".6" fill="#005F66"/>
+        </svg>
+      </div>
+      <div class="ql-text">
+        <span class="ql-title">Scope Document</span>
+        <span class="ql-sub">Revolut × Meltwater — Statement of Work</span>
+      </div>
+      <span class="ql-arrow">↗</span>
+    </a>
+
+    <a href="https://docs.google.com/spreadsheets/d/1xTiQnWoqb5MCS9zGo86gfivpc24R1QkPo8kJ0i0TQ6k/edit?usp=sharing" target="_blank" rel="noopener" class="ql-card">
+      <div class="ql-icon sheet">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="16" height="16" rx="2" fill="#0F9D58" opacity=".15"/>
+          <rect x="2" y="2" width="16" height="16" rx="2" stroke="#0F9D58" stroke-width="1.2"/>
+          <line x1="2" y1="7" x2="18" y2="7" stroke="#0F9D58" stroke-width="1"/>
+          <line x1="2" y1="11" x2="18" y2="11" stroke="#0F9D58" stroke-width="1"/>
+          <line x1="8" y1="2" x2="8" y2="18" stroke="#0F9D58" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="ql-text">
+        <span class="ql-title">200-Doc POC Results</span>
+        <span class="ql-sub">Full enrichment output · Run 3 · Human-tagged dataset</span>
+      </div>
+      <span class="ql-arrow">↗</span>
+    </a>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <strong>Meltwater Enterprise Solutions</strong> · Proposed for Revolut · Confidential · &copy; 2026 Meltwater
+</footer>
+
+<script>
+// ── ARTICLE CARD DATA ──
+const CARDS = [
+  {
+    id:"art_001", lang:"en", source:"techcrunch.com", tier:"Worldwide",
+    title:"Revolut Launches Instant Commission-Free Stock Trading in Europe",
+    translated:null,
+    sentiment:"POSITIVE", relevance:"MAJOR", category:"Product Launches and Milestones",
+    confidence:0.92,
+    summary:"Revolut has launched commission-free instant stock trading for European users, marking a major expansion into retail investing. The feature supports thousands of stocks directly via the Revolut app with real-time pricing.",
+    reasoning:"Article focuses on a significant product launch directly tied to Revolut's core value proposition. Strong positive language and 4 direct Revolut mentions confirm MAJOR relevance. Category: Product Launches and Milestones — new financial product rollout with broad market impact.",
+    date:"2026-04-14",
+    revolut_product:"Stocks", revolut_mentions:4, quote_flag:true, needs_review:false
+  },
+  {
+    id:"art_002", lang:"es", source:"expansion.com", tier:"T1",
+    title:"Revolut obtiene licencia bancaria completa en España tras superar revisión del Banco de España",
+    translated:"Revolut obtains full banking licence in Spain after passing Bank of Spain review",
+    sentiment:"NEUTRAL", relevance:"MAJOR", category:"Licensing & Expansion",
+    confidence:0.87,
+    summary:"Revolut ha recibido aprobación de licencia bancaria completa en España tras completar la revisión regulatoria del Banco de España. Esto permitirá ofrecer crédito y depósitos garantizados a los clientes españoles.",
+    reasoning:"Regulatory milestone article with factual, neutral tone. Revolut is primary subject — MAJOR relevance confirmed. Category: Licensing & Expansion — regulatory approval in a key European market is a clear expansion milestone.",
+    date:"2026-03-28",
+    revolut_product:null, revolut_mentions:5, quote_flag:false, needs_review:false
+  },
+  {
+    id:"art_003", lang:"fr", source:"lemonde.fr", tier:"T1",
+    title:"Des clients de Revolut dénoncent des blocages de comptes injustifiés",
+    translated:"Revolut customers denounce unjustified account blocks",
+    sentiment:"NEGATIVE", relevance:"MAJOR", category:"Consumer Protection and Support",
+    confidence:0.89,
+    summary:"Plusieurs clients de Revolut ont signalé des blocages de compte sans préavis, avec des délais de résolution allant jusqu'à deux semaines. Des associations de consommateurs demandent une enquête réglementaire.",
+    reasoning:"Article highlights consumer harm with explicit negative framing ('dénoncent', 'injustifiés'). Revolut is primary subject with reputational risk. Category: Consumer Protection and Support — account access failures with potential regulatory implications.",
+    date:"2026-04-02",
+    revolut_product:null, revolut_mentions:7, quote_flag:false, needs_review:false
+  },
+  {
+    id:"art_004", lang:"de", source:"handelsblatt.com", tier:"T1",
+    title:"Revolut baut Krypto-Dienste für deutsche Nutzer aus",
+    translated:"Revolut expands crypto services for German users",
+    sentiment:"NEUTRAL", relevance:"MINOR", category:"Product Storytelling",
+    confidence:0.81,
+    summary:"Revolut erweitert sein Kryptowährungsangebot für deutsche Nutzer um 50 neue Token und verbesserte Handelsfunktionen. Das Angebot richtet sich an Einsteiger und erfahrene Krypto-Investoren.",
+    reasoning:"Incremental product update with no strong positive or negative valence. Revolut is primary subject but impact is limited to one market segment — MINOR relevance. Category: Product Storytelling — feature expansion with narrative focus rather than milestone announcement.",
+    date:"2026-04-07",
+    revolut_product:"Crypto", revolut_mentions:3, quote_flag:false, needs_review:false
+  },
+  {
+    id:"art_005", lang:"hu", source:"portfolio.hu", tier:"T2",
+    title:"A Revolut elindítja az Utazási Biztosítás terméket Magyarországon",
+    translated:"Revolut launches Travel Insurance product in Hungary",
+    sentiment:"POSITIVE", relevance:"MAJOR", category:"Product Launches and Milestones",
+    confidence:0.88,
+    summary:"A Revolut bevezette az utazási biztosítást Magyarországon, amely automatikusan aktiválódik Revolut kártyával vásárolt repülőjegy esetén. A termék prémium és metal kártyatulajdonosok számára elérhető.",
+    reasoning:"New product launch with positive market reception. Hungary is an active Revolut market — MAJOR relevance. Category: Product Launches and Milestones — insurance product launch signals diversification beyond core banking.",
+    date:"2026-04-10",
+    revolut_product:"Insurance", revolut_mentions:6, quote_flag:true, needs_review:false
+  }
+];
+
+function buildJSON(c) {
+  return `<span class="jp">{</span>
+  <span class="jk">"article_id"</span>: <span class="js">"${c.id}"</span>,
+  <span class="jk">"published_at"</span>: <span class="js">"${c.date}T09:00:00Z"</span>,
+  <span class="jk">"source_domain"</span>: <span class="js">"${c.source}"</span>,
+  <span class="jk">"tier"</span>: <span class="js">"${c.tier}"</span>,
+  <span class="jk">"language"</span>: <span class="js">"${c.lang}"</span>,
+  <span class="jk">"title"</span>: <span class="js">"${c.title.replace(/"/g,'&quot;')}"</span>,
+  <span class="jk">"enrichment"</span>: <span class="jp">{</span>
+    <span class="jk">"sentiment"</span>: <span class="js">"${c.sentiment}"</span>,
+    <span class="jk">"relevance"</span>: <span class="js">"${c.relevance}"</span>,
+    <span class="jk">"confidence_index"</span>: <span class="jn">${c.confidence}</span>,
+    <span class="jk">"l1_category"</span>: <span class="js">"${c.category}"</span>,
+    <span class="jk">"revolut_quote_flag"</span>: <span class="jb">${c.quote_flag}</span>,
+    <span class="jk">"revolut_mentions"</span>: <span class="jn">${c.revolut_mentions}</span>${c.revolut_product ? `,
+    <span class="jk">"revolut_product"</span>: <span class="js">"${c.revolut_product}"</span>` : ''}
+  <span class="jp">}</span>,
+  <span class="jk">"needs_review"</span>: <span class="jb">${c.needs_review}</span>
+<span class="jp">}</span>`;
+}
+
+function buildCSV(c) {
+  return `article_id,published_at,source_domain,tier,language,sentiment,relevance,confidence_index,l1_category,revolut_quote_flag,revolut_mentions,needs_review
+${c.id},${c.date}T09:00:00Z,${c.source},${c.tier},${c.lang},${c.sentiment},${c.relevance},${c.confidence},"${c.category}",${c.quote_flag},${c.revolut_mentions},${c.needs_review}`;
+}
+
+function buildCard(c, idx) {
+  const confPct = Math.round(c.confidence * 100);
+  return `
+  <div class="a-card">
+    <div class="a-card-top">
+      <div class="a-meta">
+        <span class="lang-tag">${c.lang}</span>
+        <span class="src-txt">${c.source}</span>
+        <span class="tier-tag">${c.tier}</span>
+      </div>
+      <a href="https://${c.source}" target="_blank" rel="noopener" class="a-title">${c.title}</a>
+      ${c.translated ? `<div class="a-title-en">${c.translated}</div>` : ''}
+    </div>
+    <div class="a-enrichments">
+      <div class="e-row">
+        <span class="e-badge ${c.sentiment}">${c.sentiment === 'POSITIVE' ? '↑' : c.sentiment === 'NEGATIVE' ? '↓' : '→'} ${c.sentiment}</span>
+        <span class="e-badge ${c.relevance}">${c.relevance}</span>
+        <span class="e-badge cat">📁 ${c.category}</span>
+      </div>
+      <div class="conf-row">
+        <span class="conf-lbl">Confidence</span>
+        <div class="conf-track"><div class="conf-fill" style="width:${confPct}%"></div></div>
+        <span class="conf-pct">${confPct}%</span>
+      </div>
+    </div>
+    <div class="output-toggle-bar">
+      <span class="toggle-lbl">Export API output</span>
+    </div>
+    <div class="o-panel active" id="out-json-${idx}">
+      <div class="o-pre">${buildJSON(c)}</div>
+    </div>
+  </div>`;
+}
+
+const cardsEl = document.getElementById('cards-container');
+cardsEl.innerHTML = CARDS.slice(0,4).map((c, i) => buildCard(c, i)).join('');
+
+
+
+function switchArch(id, btn) {
+  document.querySelectorAll('.arch-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.arch-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('arch-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── TABLE DATA ──
+const TABLE_DATA = [
+  {title:"Revolut reaches 45 million customers globally as growth surges",lang:"en",source:"ft.com",tier:"Worldwide",sentiment:"NEUTRAL",relevance:"MAJOR",category:"Scale and Growth",conf:0.91},
+  {title:"Revolut launches savings accounts in US market",lang:"en",source:"techcrunch.com",tier:"Worldwide",sentiment:"POSITIVE",relevance:"MAJOR",category:"Product Launches and Milestones",conf:0.93},
+  {title:"Consumer groups raise concerns over Revolut account freezes",lang:"en",source:"bbc.co.uk",tier:"Worldwide",sentiment:"NEGATIVE",relevance:"MAJOR",category:"Consumer Protection and Support",conf:0.90},
+  {title:"Revolut named among top fintech employers in Europe",lang:"en",source:"forbes.com",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Culture & People",conf:0.84},
+  {title:"Revolut and Visa deepen strategic partnership for new card benefits",lang:"en",source:"reuters.com",tier:"Worldwide",sentiment:"POSITIVE",relevance:"MAJOR",category:"Partnerships/Ecosystem",conf:0.88},
+  {title:"Revolut obtains full banking licence in UK from Bank of England",lang:"en",source:"ft.com",tier:"Worldwide",sentiment:"NEUTRAL",relevance:"MAJOR",category:"Licensing & Expansion",conf:0.94},
+  {title:"How Revolut's AI-powered fraud detection works",lang:"en",source:"wired.com",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Innovation Thought Leadership",conf:0.82},
+  {title:"Revolut reports record profitability in 2025 annual results",lang:"en",source:"bloomberg.com",tier:"Worldwide",sentiment:"POSITIVE",relevance:"MAJOR",category:"Financial Health & Safeguarding",conf:0.95},
+  {title:"Revolut's new children's account sparks debate about youth banking",lang:"en",source:"guardian.com",tier:"T2",sentiment:"NEUTRAL",relevance:"MINOR",category:"Product Storytelling",conf:0.79},
+  {title:"Revolut sponsors Formula E team for the 2026 season",lang:"en",source:"motorsport.com",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Sponsorships & Consumer Partnerships",conf:0.86},
+  {title:"Revolut under scrutiny for handling of customer complaints",lang:"en",source:"which.co.uk",tier:"T1",sentiment:"NEGATIVE",relevance:"MAJOR",category:"Consumer Protection and Support",conf:0.87},
+  {title:"Revolut commits to net zero emissions by 2030",lang:"en",source:"businessgreen.com",tier:"T2",sentiment:"NEUTRAL",relevance:"PASSING",category:"CSR",conf:0.73},
+  {title:"Revolut expands crypto offering with 200+ new tokens",lang:"en",source:"coindesk.com",tier:"T1",sentiment:"NEUTRAL",relevance:"MINOR",category:"Product Storytelling",conf:0.80},
+  {title:"Data breach fears as Revolut confirms third-party security incident",lang:"en",source:"bbc.co.uk",tier:"Worldwide",sentiment:"NEGATIVE",relevance:"MAJOR",category:"Data Protection",conf:0.91},
+  {title:"Challenger banks are winning millennials — where does Revolut stand?",lang:"en",source:"cityam.com",tier:"T2",sentiment:"NEUTRAL",relevance:"PASSING",category:"Primary Bank and Local Credibility",conf:0.71},
+  {title:"Revolut Business reaches 500,000 SME customers across Europe",lang:"en",source:"techeu.com",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Scale and Growth",conf:0.89},
+  {title:"Revolut partners with airport lounges for premium card holders",lang:"en",source:"traveller.com",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Partnerships/Ecosystem",conf:0.83},
+  {title:"Revolut to hire 3,000 staff in 2026 expansion push",lang:"en",source:"irishmirror.ie",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Culture & People",conf:0.85},
+  {title:"Revolut's new instant transfer feature wins banking app awards",lang:"en",source:"pymnts.com",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Product Launches and Milestones",conf:0.88},
+  {title:"How Revolut protects users in volatile crypto markets",lang:"en",source:"decrypt.co",tier:"T2",sentiment:"NEUTRAL",relevance:"MINOR",category:"Financial Health & Safeguarding",conf:0.77},
+  {title:"Revolut co-founder on building a global fintech from scratch",lang:"en",source:"techcrunch.com",tier:"T1",sentiment:"NEUTRAL",relevance:"PASSING",category:"Innovation Thought Leadership",conf:0.69},
+  {title:"Revolut alcanza los 5 millones de usuarios en España",lang:"es",source:"expansion.com",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Primary Bank and Local Credibility",conf:0.86},
+  {title:"Revolut obtiene autorización bancaria en México",lang:"es",source:"eleconomista.com",tier:"T2",sentiment:"NEUTRAL",relevance:"MAJOR",category:"Licensing & Expansion",conf:0.84},
+  {title:"Clientes de Revolut alertan sobre cobros duplicados en Navidad",lang:"es",source:"elpais.com",tier:"T1",sentiment:"NEGATIVE",relevance:"MAJOR",category:"Consumer Protection and Support",conf:0.88},
+  {title:"Revolut patrocina el torneo de tenis de Madrid 2026",lang:"es",source:"marca.com",tier:"T2",sentiment:"NEUTRAL",relevance:"PASSING",category:"Sponsorships & Consumer Partnerships",conf:0.72},
+  {title:"A Revolut megszerzi a magyar banki engedélyt",lang:"hu",source:"portfolio.hu",tier:"T2",sentiment:"NEUTRAL",relevance:"MAJOR",category:"Licensing & Expansion",conf:0.83},
+  {title:"Revolut ügyfélszáma meghaladta az egymilliót Magyarországon",lang:"hu",source:"hvg.hu",tier:"T2",sentiment:"POSITIVE",relevance:"MAJOR",category:"Scale and Growth",conf:0.87},
+  {title:"Revolut új biztosítási terméket vezet be prémium ügyfeleknek",lang:"hu",source:"napi.hu",tier:"T3",sentiment:"POSITIVE",relevance:"MINOR",category:"Product Launches and Milestones",conf:0.81},
+  {title:"Revolut lève 500 millions d'euros pour son expansion en Afrique",lang:"fr",source:"lesechos.fr",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Financial Health & Safeguarding",conf:0.90},
+  {title:"Des utilisateurs de Revolut signalent des virements bloqués",lang:"fr",source:"lemonde.fr",tier:"T1",sentiment:"NEGATIVE",relevance:"MAJOR",category:"Consumer Protection and Support",conf:0.89},
+  {title:"Revolut France: le point sur les nouvelles fonctionnalités 2026",lang:"fr",source:"01net.com",tier:"T2",sentiment:"NEUTRAL",relevance:"MINOR",category:"Product Storytelling",conf:0.76},
+  {title:"Revolut startet Girokonto-Offensive in Deutschland",lang:"de",source:"handelsblatt.com",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Primary Bank and Local Credibility",conf:0.88},
+  {title:"Revolut Deutschland wächst auf zwei Millionen Nutzer",lang:"de",source:"spiegel.de",tier:"T1",sentiment:"POSITIVE",relevance:"MINOR",category:"Scale and Growth",conf:0.85},
+  {title:"Revolut lancia il conto corrente italiano con IBAN locale",lang:"it",source:"corriere.it",tier:"T1",sentiment:"POSITIVE",relevance:"MAJOR",category:"Primary Bank and Local Credibility",conf:0.87},
+  {title:"Revolut Italia sigla accordo con Enel per pagamenti energia",lang:"it",source:"sole24ore.com",tier:"T2",sentiment:"POSITIVE",relevance:"MINOR",category:"Partnerships/Ecosystem",conf:0.82},
+  {title:"Revolut Portugal ultrapassa 1 milhão de utilizadores",lang:"pt",source:"publico.pt",tier:"T2",sentiment:"POSITIVE",relevance:"MAJOR",category:"Scale and Growth",conf:0.86},
+  {title:"Revolut primește licență bancară în România",lang:"ro",source:"ziare.com",tier:"T3",sentiment:"NEUTRAL",relevance:"MAJOR",category:"Licensing & Expansion",conf:0.83},
+  {title:"Revolut plečiasi į naujus Baltijos rinkas",lang:"lt",source:"delfi.lt",tier:"T3",sentiment:"NEUTRAL",relevance:"MINOR",category:"Primary Bank and Local Credibility",conf:0.75},
+  {title:"Revolut lanserer aksjehandel i Norge",lang:"no",source:"dn.no",tier:"T2",sentiment:"POSITIVE",relevance:"MINOR",category:"Product Launches and Milestones",conf:0.82},
+  {title:"Revolut计划进入东南亚金融市场",lang:"zh-Hans",source:"caixin.com",tier:"T2",sentiment:"NEUTRAL",relevance:"PASSING",category:"Licensing & Expansion",conf:0.70}
+];
+
+let filteredData = [...TABLE_DATA];
+let currentPage = 1;
+const PER_PAGE = 10;
+
+function filterTable() {
+  const q = document.getElementById('tbl-search').value.toLowerCase();
+  const sent = document.getElementById('f-sentiment').value;
+  const rel = document.getElementById('f-relevance').value;
+  const cat = document.getElementById('f-category').value;
+  const lang = document.getElementById('f-language').value;
+  filteredData = TABLE_DATA.filter(r =>
+    (!q || r.title.toLowerCase().includes(q)) &&
+    (!sent || r.sentiment === sent) &&
+    (!rel || r.relevance === rel) &&
+    (!cat || r.category === cat) &&
+    (!lang || r.lang === lang)
+  );
+  currentPage = 1;
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  const noRes = document.getElementById('no-results');
+  const tableEl = document.getElementById('data-table');
+  const total = filteredData.length;
+  const start = (currentPage-1)*PER_PAGE;
+  const page = filteredData.slice(start, start+PER_PAGE);
+  if (!total) {
+    tbody.innerHTML = '';
+    noRes.style.display = 'block';
+    tableEl.style.display = 'none';
+  } else {
+    noRes.style.display = 'none';
+    tableEl.style.display = 'table';
+    tbody.innerHTML = page.map((r,i) => `
+      <tr>
+        <td style="color:var(--grey-500);font-family:var(--font-mono);font-size:11px">${start+i+1}</td>
+        <td class="tc" title="${r.title}">${r.title}</td>
+        <td><span class="lang-tag">${r.lang}</span></td>
+        <td style="font-size:12px">${r.source}</td>
+        <td style="font-size:11px;color:var(--grey-500)">${r.tier}</td>
+        <td><span class="sb ${r.sentiment}">${r.sentiment}</span></td>
+        <td><span class="sb ${r.relevance}">${r.relevance}</span></td>
+        <td style="font-size:11.5px;color:var(--grey-700);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.category}</td>
+        <td><span class="conf-mini">${Math.round(r.conf*100)}%</span></td>
+      </tr>`).join('');
+  }
+  document.getElementById('table-count').textContent = `Showing ${Math.min(start+1,total)}–${Math.min(start+PER_PAGE,total)} of ${total} articles`;
+  renderPagination(total);
+}
+
+function renderPagination(total) {
+  const pages = Math.ceil(total / PER_PAGE);
+  const container = document.getElementById('pg-btns');
+  let html = `<button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let i=1; i<=pages; i++) {
+    html += `<button class="pg-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  html += `<button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages||pages===0?'disabled':''}>›</button>`;
+  container.innerHTML = html;
+}
+
+function goPage(p) {
+  const pages = Math.ceil(filteredData.length / PER_PAGE);
+  if (p < 1 || p > pages) return;
+  currentPage = p;
+  renderTable();
+}
+
+renderTable();
+
+// ── CHARTS ──
+const TEAL = '#00B0B9', TEAL_D = '#008C94', TEAL_DP = '#005F66';
+const GREEN = '#1E8C45', RED = '#D93025', GREY = '#CCCCCC';
+const PURPLE = '#A100C2', INDIGO = '#4338CA';
+const chartDefaults = {
+  plugins: { legend: { position:'bottom', labels:{ font:{family:"'DM Sans',sans-serif",size:12}, padding:16, boxWidth:12 }}},
+  animation: { duration:800 }
+};
+
+// Sentiment
+new Chart(document.getElementById('chart-sentiment'), {
+  type:'doughnut',
+  data:{
+    labels:['Neutral (120)','Positive (49)','Negative (30)'],
+    datasets:[{data:[120,49,30],backgroundColor:[GREY,GREEN,RED],borderWidth:0,hoverOffset:6}]
+  },
+  options:{...chartDefaults, cutout:'60%', plugins:{...chartDefaults.plugins, tooltip:{callbacks:{label:c=>`${c.label} — ${((c.raw/199)*100).toFixed(1)}%`}}}}
+});
+
+// Relevance
+new Chart(document.getElementById('chart-relevance'), {
+  type:'doughnut',
+  data:{
+    labels:['Major (95)','Minor (60)','Passing (44)'],
+    datasets:[{data:[95,60,44],backgroundColor:[TEAL,INDIGO,GREY],borderWidth:0,hoverOffset:6}]
+  },
+  options:{...chartDefaults, cutout:'60%', plugins:{...chartDefaults.plugins, tooltip:{callbacks:{label:c=>`${c.label} — ${((c.raw/199)*100).toFixed(1)}%`}}}}
+});
+
+// Language
+new Chart(document.getElementById('chart-language'), {
+  type:'bar',
+  data:{
+    labels:['en','es','hu','fr','de','it','pt','other'],
+    datasets:[{data:[106,22,15,13,12,11,6,14],backgroundColor:[TEAL,TEAL_D,TEAL_DP,'#0092A0','#007880','#006470','#004F56','#B3E8EB'],borderRadius:5}]
+  },
+  options:{...chartDefaults, scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#F4F4F4'}}}, plugins:{...chartDefaults.plugins, legend:{display:false}}}
+});
+
+// Category
+new Chart(document.getElementById('chart-category'), {
+  type:'bar',
+  data:{
+    labels:[
+      'Primary Bank & Local Credibility','Consumer Protection & Support',
+      'Licensing & Expansion','Financial Health & Safeguarding',
+      'Culture & People','Partnerships/Ecosystem',
+      'Product Launches & Milestones','Product Storytelling',
+      'Sponsorships & Consumer Partnerships','Innovation Thought Leadership',
+      'Scale and Growth','Data Protection','CSR'
+    ],
+    datasets:[{
+      data:[30,24,23,23,22,20,14,12,12,9,7,2,1],
+      backgroundColor:[TEAL,TEAL,'#009AA3','#009AA3',TEAL_D,TEAL_D,'#0092A0','#0092A0','#007880','#007880',TEAL_DP,'#005060','#003F45'],
+      borderRadius:4
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    ...chartDefaults,
+    scales:{
+      x:{beginAtZero:true,grid:{color:'#F4F4F4'},ticks:{font:{size:11}}},
+      y:{grid:{display:false},ticks:{font:{size:11.5}}}
+    },
+    plugins:{...chartDefaults.plugins, legend:{display:false}}
+  }
+});
+</script>
+
+</body>
+</html>
